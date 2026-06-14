@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Trends{% endblock %}
+
+{% block content %}
+<section class="page-title">
+    <h1>Platform Trends</h1>
+    <p>Only aggregated platform data is shown here. No individual player records are exposed.</p>
+</section>
+
+<section class="three-column">
+    <div>
+        <h2>Hot Games - Last 30 Days</h2>
+        <table>
+            <thead><tr><th>Game</th><th>Sessions</th><th>Players</th></tr></thead>
+            <tbody>
+                {% for item in hot_games %}
+                    <tr>
+                        <td>{{ item.game__title }}</td>
+                        <td>{{ item.total_sessions }}</td>
+                        <td>{{ item.total_players }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">No data.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div>
+        <h2>Genre Trends</h2>
+        <table>
+            <thead><tr><th>Genre</th><th>Sessions</th><th>Popularity</th></tr></thead>
+            <tbody>
+                {% for item in genre_trends %}
+                    <tr>
+                        <td>{{ item.genre }}</td>
+                        <td>{{ item.total_sessions }}</td>
+                        <td>{{ item.popularity|floatformat:1 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">No data.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div>
+        <h2>Similar Players Like</h2>
+        <table>
+            <thead><tr><th>Game</th><th>Recommendation Count</th></tr></thead>
+            <tbody>
+                {% for item in similar_player_games %}
+                    <tr>
+                        <td>{{ item.title }}</td>
+                        <td>{{ item.recommendation_count }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="2">Not enough similar-player data.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section>
+    <h2>Highest Rated Games</h2>
+    <table>
+        <thead><tr><th>Game</th><th>Genres</th><th>Average Rating</th></tr></thead>
+        <tbody>
+            {% for game in top_rated_games %}
+                <tr>
+                    <td>{{ game.title }}</td>
+                    <td>{{ game.genres|join:", " }}</td>
+                    <td>{{ game.average_rating }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="3">No games available.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

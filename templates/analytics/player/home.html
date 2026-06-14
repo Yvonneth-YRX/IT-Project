@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Player Home{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Welcome, {{ player.display_name }}</h1>
+    <p>Your personal recommendations and platform trends are shown without exposing other players' private data.</p>
+</section>
+
+<section class="metric-grid">
+    <div class="metric">
+        <span>Segment</span>
+        <strong>{{ player.get_segment_display }}</strong>
+    </div>
+    <div class="metric">
+        <span>Total Playtime</span>
+        <strong>{{ player.total_playtime_minutes }} min</strong>
+    </div>
+    <div class="metric">
+        <span>Churn Risk</span>
+        <strong>{% if churn_prediction %}{{ churn_prediction.get_risk_level_display }}{% else %}Pending{% endif %}</strong>
+    </div>
+</section>
+
+<section class="two-column">
+    <div>
+        <h2>Top Recommendations</h2>
+        <table>
+            <thead>
+                <tr><th>Game</th><th>Match</th><th>Reason</th></tr>
+            </thead>
+            <tbody>
+                {% for recommendation in recommendations %}
+                    <tr>
+                        <td>{{ recommendation.game.title }}</td>
+                        <td>{{ recommendation.match_score }}</td>
+                        <td>{{ recommendation.reason }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">No recommendations yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div>
+        <h2>Popular Games</h2>
+        <table>
+            <thead>
+                <tr><th>Game</th><th>Popularity</th></tr>
+            </thead>
+            <tbody>
+                {% for game in hot_games %}
+                    <tr><td>{{ game.game__title }}</td><td>{{ game.popularity|floatformat:1 }}</td></tr>
+                {% empty %}
+                    <tr><td colspan="2">No trend data yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

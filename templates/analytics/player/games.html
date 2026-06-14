@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Games{% endblock %}
+
+{% block content %}
+<section class="page-title">
+    <h1>Games</h1>
+    <p>Catalogue view with your personal match score when a recommendation exists.</p>
+</section>
+
+<table>
+    <thead>
+        <tr>
+            <th>Game</th>
+            <th>Genres</th>
+            <th>Rating</th>
+            <th>Popularity</th>
+            <th>Your Match</th>
+            <th>Reason</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for game in games %}
+            <tr>
+                <td>{{ game.title }}</td>
+                <td>{{ game.genres|join:", " }}</td>
+                <td>{{ game.average_rating }}</td>
+                <td>{{ game.popularity_score }}</td>
+                <td>
+                    {% if game.personal_recommendation %}
+                        {{ game.personal_recommendation.match_score }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>
+                    {% if game.personal_recommendation %}
+                        {{ game.personal_recommendation.reason }}
+                    {% else %}
+                        No personal recommendation yet.
+                    {% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6">No games available.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

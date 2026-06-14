@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Player Detail{% endblock %}
+
+{% block content %}
+<section class="page-title">
+    <h1>{{ player.display_name }}</h1>
+    <p>Admin-only individual player detail.</p>
+</section>
+
+<section class="metric-grid">
+    <div class="metric"><span>Username</span><strong>{{ player.user.username }}</strong></div>
+    <div class="metric"><span>Segment</span><strong>{{ player.get_segment_display }}</strong></div>
+    <div class="metric"><span>Churn Risk</span><strong>{% if churn_prediction %}{{ churn_prediction.get_risk_level_display }} {{ churn_prediction.risk_score }}{% else %}Pending{% endif %}</strong></div>
+</section>
+
+<section class="two-column">
+    <div>
+        <h2>Recommendations</h2>
+        <table>
+            <thead><tr><th>Game</th><th>Match</th><th>Reason</th></tr></thead>
+            <tbody>
+                {% for recommendation in recommendations %}
+                    <tr>
+                        <td>{{ recommendation.game.title }}</td>
+                        <td>{{ recommendation.match_score }}</td>
+                        <td>{{ recommendation.reason }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">No recommendations.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div>
+        <h2>Recent Interactions</h2>
+        <table>
+            <thead><tr><th>Game</th><th>Event</th><th>Date</th></tr></thead>
+            <tbody>
+                {% for interaction in interactions %}
+                    <tr>
+                        <td>{{ interaction.game.title }}</td>
+                        <td>{{ interaction.get_event_type_display }}</td>
+                        <td>{{ interaction.occurred_at|date:"Y-m-d H:i" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">No interactions.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Churn Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-title">
+    <h1>Churn Dashboard</h1>
+    <p>Admin-only churn risk monitoring.</p>
+</section>
+
+<section class="two-column">
+    <div>
+        <h2>Risk Distribution</h2>
+        <table>
+            <thead><tr><th>Risk Level</th><th>Total</th><th>Average Score</th></tr></thead>
+            <tbody>
+                {% for row in risk_distribution %}
+                    <tr>
+                        <td>{{ row.risk_level }}</td>
+                        <td>{{ row.total }}</td>
+                        <td>{{ row.average_score|floatformat:1 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">No churn data.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div>
+        <h2>High Risk Players</h2>
+        <table>
+            <thead><tr><th>Player</th><th>Score</th><th>Detail</th></tr></thead>
+            <tbody>
+                {% for prediction in high_risk_players %}
+                    <tr>
+                        <td>{{ prediction.player.display_name }}</td>
+                        <td>{{ prediction.risk_score }}</td>
+                        <td><a href="{% url 'admin_player_detail' prediction.player.id %}">Open</a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">No high-risk players.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

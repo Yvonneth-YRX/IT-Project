@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<section class="page-title">
+    <h1>My Profile</h1>
+    <p>This page shows only your own player data.</p>
+</section>
+
+<section class="metric-grid">
+    <div class="metric">
+        <span>Segment</span>
+        <strong>{{ player.get_segment_display }}</strong>
+    </div>
+    <div class="metric">
+        <span>Preferred Genres</span>
+        <strong>{{ player.preferred_genres|join:", " }}</strong>
+    </div>
+    <div class="metric">
+        <span>Churn Risk</span>
+        <strong>{% if churn_prediction %}{{ churn_prediction.get_risk_level_display }} {{ churn_prediction.risk_score }}{% else %}Pending{% endif %}</strong>
+    </div>
+</section>
+
+<section class="two-column">
+    <div>
+        <h2>My Activity Trend</h2>
+        <table>
+            <thead><tr><th>Date</th><th>Sessions</th><th>Playtime</th></tr></thead>
+            <tbody>
+                {% for row in own_activity %}
+                    <tr>
+                        <td>{{ row.day }}</td>
+                        <td>{{ row.sessions }}</td>
+                        <td>{{ row.playtime }} min</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">No activity yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div>
+        <h2>Recent Interactions</h2>
+        <table>
+            <thead><tr><th>Game</th><th>Event</th><th>Playtime</th><th>Date</th></tr></thead>
+            <tbody>
+                {% for interaction in interactions %}
+                    <tr>
+                        <td>{{ interaction.game.title }}</td>
+                        <td>{{ interaction.get_event_type_display }}</td>
+                        <td>{{ interaction.playtime_minutes }} min</td>
+                        <td>{{ interaction.occurred_at|date:"Y-m-d" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4">No interactions yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

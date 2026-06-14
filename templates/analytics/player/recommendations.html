@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}My Recommendations{% endblock %}
+
+{% block content %}
+<section class="page-title">
+    <h1>My Recommendations</h1>
+    <p>Personalized recommendations with explainable match reasons.</p>
+</section>
+
+<table>
+    <thead>
+        <tr>
+            <th>Game</th>
+            <th>Genres</th>
+            <th>Match Score</th>
+            <th>Explanation</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for recommendation in recommendations %}
+            <tr>
+                <td>{{ recommendation.game.title }}</td>
+                <td>{{ recommendation.game.genres|join:", " }}</td>
+                <td>{{ recommendation.match_score }}</td>
+                <td>{{ recommendation.reason }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="4">No recommendations yet.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

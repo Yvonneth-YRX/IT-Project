@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Players{% endblock %}
+
+{% block content %}
+<section class="page-title">
+    <h1>Players</h1>
+    <p>Admin-only player list.</p>
+</section>
+
+<table>
+    <thead>
+        <tr>
+            <th>Player</th>
+            <th>Username</th>
+            <th>Segment</th>
+            <th>Last Active</th>
+            <th>Detail</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for player in players %}
+            <tr>
+                <td>{{ player.display_name }}</td>
+                <td>{{ player.user.username }}</td>
+                <td>{{ player.get_segment_display }}</td>
+                <td>{{ player.last_active_at|date:"Y-m-d H:i" }}</td>
+                <td><a href="{% url 'admin_player_detail' player.id %}">Open</a></td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5">No players.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

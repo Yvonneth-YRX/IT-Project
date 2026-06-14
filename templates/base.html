@@ -1,0 +1,37 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Player Analytics Platform{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="{% url 'home' %}">Player Analytics</a>
+        <nav class="nav">
+            {% if user.is_authenticated %}
+                <a href="{% url 'player_home' %}">Home / Trends</a>
+                <a href="{% url 'player_games' %}">Games</a>
+                <a href="{% url 'player_profile' %}">My Profile</a>
+                <a href="{% url 'player_recommendations' %}">My Recommendations</a>
+                {% if user.is_staff %}
+                    <a href="{% url 'admin_overview' %}">Admin Overview</a>
+                    <a href="{% url 'admin_players' %}">Players</a>
+                    <a href="{% url 'admin_churn_dashboard' %}">Churn</a>
+                    <a href="{% url 'admin_model_evaluation' %}">Model Evaluation</a>
+                {% endif %}
+                <form class="logout-form" method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Logout</button>
+                </form>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="page">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
