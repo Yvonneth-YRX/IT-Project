@@ -1,4 +1,4 @@
-from django.contrib import admin
+﻿from django.contrib import admin
 
 from .models import (
     ChurnPrediction,
@@ -14,21 +14,21 @@ from .models import (
 
 @admin.register(PlayerProfile)
 class PlayerProfileAdmin(admin.ModelAdmin):
-    list_display = ("display_name", "user", "segment", "last_active_at")
-    search_fields = ("display_name", "user__username")
+    list_display = ("display_name", "steam_id", "segment", "review_count", "positive_rate", "last_active_at")
+    search_fields = ("display_name", "steam_id", "user__username")
     list_filter = ("segment",)
 
 
 @admin.register(Game)
 class GameAdmin(admin.ModelAdmin):
-    list_display = ("title", "average_rating", "popularity_score", "price")
-    search_fields = ("title", "developer")
+    list_display = ("title", "steam_app_id", "average_rating", "popularity_score", "price", "is_free")
+    search_fields = ("title", "developer", "=steam_app_id")
 
 
 @admin.register(PlayerGameInteraction)
 class PlayerGameInteractionAdmin(admin.ModelAdmin):
-    list_display = ("player", "game", "event_type", "playtime_minutes", "occurred_at")
-    list_filter = ("event_type", "occurred_at")
+    list_display = ("player", "game", "event_type", "playtime_minutes", "is_recommended", "occurred_at")
+    list_filter = ("event_type", "is_recommended", "language", "occurred_at")
     search_fields = ("player__display_name", "game__title")
 
 
@@ -69,3 +69,5 @@ class GameTrendSnapshotAdmin(admin.ModelAdmin):
 class ModelEvaluationResultAdmin(admin.ModelAdmin):
     list_display = ("model_name", "metric_name", "metric_value", "evaluated_at")
     list_filter = ("model_name",)
+
+

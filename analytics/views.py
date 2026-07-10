@@ -1,4 +1,4 @@
-from datetime import timedelta
+﻿from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.exceptions import PermissionDenied
@@ -29,8 +29,23 @@ def get_current_player(request):
         raise PermissionDenied("This account does not have a player profile.") from exc
 
 
+def dataset_reference_at():
+    latest_interaction = (
+        PlayerGameInteraction.objects.order_by("-occurred_at")
+        .values_list("occurred_at", flat=True)
+        .first()
+    )
+    return latest_interaction or timezone.now()
+
+
 def aggregated_trends_context(player=None):
-    thirty_days_ago = timezone.now().date() - timedelta(days=30)
+    latest_trend_date = (
+        GameTrendSnapshot.objects.order_by("-date")
+        .values_list("date", flat=True)
+        .first()
+    )
+    reference_date = latest_trend_date or dataset_reference_at().date()
+    thirty_days_ago = reference_date - timedelta(days=30)
 
     hot_games = (
         GameTrendSnapshot.objects.select_related("game")
@@ -75,6 +90,7 @@ def aggregated_trends_context(player=None):
         "genre_trends": genre_trends,
         "top_rated_games": top_rated_games,
         "similar_player_games": similar_player_games,
+        "reference_date": reference_date,
     }
 
 
@@ -185,7 +201,8 @@ def admin_overview(request):
     total_players = PlayerProfile.objects.count()
     total_games = Game.objects.count()
     total_interactions = PlayerGameInteraction.objects.count()
-    active_since = timezone.now() - timedelta(days=30)
+    reference_at = dataset_reference_at()
+    active_since = reference_at - timedelta(days=30)
     active_players = (
         PlayerGameInteraction.objects.filter(occurred_at__gte=active_since)
         .values("player")
@@ -208,6 +225,7 @@ def admin_overview(request):
             "total_interactions": total_interactions,
             "active_players": active_players,
             "risk_distribution": risk_distribution,
+            "reference_at": reference_at,
         },
     )
 
@@ -256,6 +274,7 @@ def admin_churn_dashboard(request):
         {
             "high_risk_players": high_risk_players,
             "risk_distribution": risk_distribution,
+            "reference_at": dataset_reference_at(),
         },
     )
 

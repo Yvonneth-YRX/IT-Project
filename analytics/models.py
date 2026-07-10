@@ -1,4 +1,4 @@
-from django.contrib.auth.models import User
+﻿from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
 
@@ -17,6 +17,7 @@ class PlayerProfile(models.Model):
         on_delete=models.CASCADE,
         related_name="player_profile",
     )
+    steam_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
     display_name = models.CharField(max_length=120)
     segment = models.CharField(
         max_length=32,
@@ -25,6 +26,10 @@ class PlayerProfile(models.Model):
     )
     preferred_genres = models.JSONField(default=list, blank=True)
     total_playtime_minutes = models.PositiveIntegerField(default=0)
+    recent_playtime_minutes = models.PositiveIntegerField(default=0)
+    review_count = models.PositiveIntegerField(default=0)
+    positive_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    genre_diversity = models.PositiveIntegerField(default=0)
     last_active_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
 
@@ -35,12 +40,19 @@ class PlayerProfile(models.Model):
 class Game(models.Model):
     steam_app_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
     title = models.CharField(max_length=255)
+    app_type = models.CharField(max_length=32, default="game")
     genres = models.JSONField(default=list, blank=True)
+    categories = models.JSONField(default=list, blank=True)
     developer = models.CharField(max_length=255, blank=True)
     release_date = models.DateField(null=True, blank=True)
+    is_free = models.BooleanField(default=False)
+    supports_windows = models.BooleanField(default=False)
+    supports_mac = models.BooleanField(default=False)
+    supports_linux = models.BooleanField(default=False)
     price = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     average_rating = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     popularity_score = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    recommendations_total = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -70,9 +82,13 @@ class PlayerGameInteraction(models.Model):
         related_name="interactions",
     )
     event_type = models.CharField(max_length=32, choices=EventType.choices)
+    external_review_id = models.CharField(max_length=64, unique=True, null=True, blank=True)
     playtime_minutes = models.PositiveIntegerField(default=0)
     rating = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
     is_recommended = models.BooleanField(null=True, blank=True)
+    language = models.CharField(max_length=32, blank=True)
+    helpful_votes = models.PositiveIntegerField(default=0)
+    funny_votes = models.PositiveIntegerField(default=0)
     occurred_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -189,7 +205,7 @@ class GameTrendSnapshot(models.Model):
 class ModelEvaluationResult(models.Model):
     model_name = models.CharField(max_length=120)
     metric_name = models.CharField(max_length=120)
-    metric_value = models.DecimalField(max_digits=8, decimal_places=4)
+    metric_value = models.DecimalField(max_digits=12, decimal_places=4)
     details = models.JSONField(default=dict, blank=True)
     evaluated_at = models.DateTimeField(default=timezone.now)
 
@@ -198,3 +214,7 @@ class ModelEvaluationResult(models.Model):
 
     def __str__(self):
         return f"{self.model_name}: {self.metric_name}={self.metric_value}"
+
+
+
+

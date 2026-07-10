@@ -1,17 +1,18 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}Admin Overview{% endblock %}
 
 {% block content %}
 <section class="page-title">
     <h1>Analytics Overview</h1>
-    <p>Admin-only operational view.</p>
+    <p>Admin-only operational view based on the imported Steam Game Dataset 2025.</p>
+    <p class="muted">Reference date: {{ reference_at|date:"Y-m-d" }}</p>
 </section>
 
 <section class="metric-grid">
     <div class="metric"><span>Total Players</span><strong>{{ total_players }}</strong></div>
     <div class="metric"><span>Total Games</span><strong>{{ total_games }}</strong></div>
-    <div class="metric"><span>Interactions</span><strong>{{ total_interactions }}</strong></div>
+    <div class="metric"><span>Review Interactions</span><strong>{{ total_interactions }}</strong></div>
     <div class="metric"><span>Active Players 30d</span><strong>{{ active_players }}</strong></div>
 </section>
 

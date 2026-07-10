@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}Games{% endblock %}
 
@@ -13,6 +13,7 @@
         <tr>
             <th>Game</th>
             <th>Genres</th>
+            <th>Price</th>
             <th>Rating</th>
             <th>Popularity</th>
             <th>Your Match</th>
@@ -24,6 +25,7 @@
             <tr>
                 <td>{{ game.title }}</td>
                 <td>{{ game.genres|join:", " }}</td>
+                <td>{% if game.is_free %}Free{% else %}${{ game.price }}{% endif %}</td>
                 <td>{{ game.average_rating }}</td>
                 <td>{{ game.popularity_score }}</td>
                 <td>
@@ -42,7 +44,7 @@
                 </td>
             </tr>
         {% empty %}
-            <tr><td colspan="6">No games available.</td></tr>
+            <tr><td colspan="7">No games available.</td></tr>
         {% endfor %}
     </tbody>
 </table>

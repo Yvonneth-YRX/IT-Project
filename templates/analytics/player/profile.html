@@ -1,11 +1,11 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}My Profile{% endblock %}
 
 {% block content %}
 <section class="page-title">
     <h1>My Profile</h1>
-    <p>This page shows only your own player data.</p>
+    <p>This page shows only your own player data from Steam review behaviour.</p>
 </section>
 
 <section class="metric-grid">
@@ -18,6 +18,26 @@
         <strong>{{ player.preferred_genres|join:", " }}</strong>
     </div>
     <div class="metric">
+        <span>Review Count</span>
+        <strong>{{ player.review_count }}</strong>
+    </div>
+    <div class="metric">
+        <span>Positive Rate</span>
+        <strong>{{ player.positive_rate }}%</strong>
+    </div>
+    <div class="metric">
+        <span>Total Playtime</span>
+        <strong>{{ player.total_playtime_minutes }} min</strong>
+    </div>
+    <div class="metric">
+        <span>Recent Playtime</span>
+        <strong>{{ player.recent_playtime_minutes }} min</strong>
+    </div>
+    <div class="metric">
+        <span>Genre Diversity</span>
+        <strong>{{ player.genre_diversity }}</strong>
+    </div>
+    <div class="metric">
         <span>Churn Risk</span>
         <strong>{% if churn_prediction %}{{ churn_prediction.get_risk_level_display }} {{ churn_prediction.risk_score }}{% else %}Pending{% endif %}</strong>
     </div>
@@ -27,7 +47,7 @@
     <div>
         <h2>My Activity Trend</h2>
         <table>
-            <thead><tr><th>Date</th><th>Sessions</th><th>Playtime</th></tr></thead>
+            <thead><tr><th>Date</th><th>Review Events</th><th>Playtime</th></tr></thead>
             <tbody>
                 {% for row in own_activity %}
                     <tr>
@@ -44,12 +64,12 @@
     <div>
         <h2>Recent Interactions</h2>
         <table>
-            <thead><tr><th>Game</th><th>Event</th><th>Playtime</th><th>Date</th></tr></thead>
+            <thead><tr><th>Game</th><th>Recommended</th><th>Playtime</th><th>Date</th></tr></thead>
             <tbody>
                 {% for interaction in interactions %}
                     <tr>
                         <td>{{ interaction.game.title }}</td>
-                        <td>{{ interaction.get_event_type_display }}</td>
+                        <td>{% if interaction.is_recommended %}Yes{% else %}No{% endif %}</td>
                         <td>{{ interaction.playtime_minutes }} min</td>
                         <td>{{ interaction.occurred_at|date:"Y-m-d" }}</td>
                     </tr>
