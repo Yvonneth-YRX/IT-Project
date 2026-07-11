@@ -1,53 +1,63 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}Player Detail{% endblock %}
+{% block body_class %}admin-player-detail-page{% endblock %}
 
 {% block content %}
-<section class="page-title">
-    <h1>{{ player.display_name }}</h1>
-    <p>Admin-only individual player detail.</p>
+<section class="admin-page-heading player-detail-heading">
+    <div class="detail-title-row">
+        <span class="player-initials large-initials">{{ player.initials }}</span>
+        <div>
+            <h1>{{ player.display_name }}</h1>
+            <p>{{ player.user.username }} &middot; {{ player.get_segment_display }} &middot; {{ player.review_count }} review signals</p>
+        </div>
+    </div>
+    <div class="detail-risk-card">
+        <span>Churn Risk</span>
+        <strong>{% if churn_prediction %}{{ churn_prediction.get_risk_level_display }}{% else %}Pending{% endif %}</strong>
+        <small>{% if churn_prediction %}{{ churn_prediction.risk_score|floatformat:0 }} score{% else %}No prediction yet{% endif %}</small>
+    </div>
 </section>
 
-<section class="metric-grid">
-    <div class="metric"><span>Username</span><strong>{{ player.user.username }}</strong></div>
-    <div class="metric"><span>Segment</span><strong>{{ player.get_segment_display }}</strong></div>
-    <div class="metric"><span>Churn Risk</span><strong>{% if churn_prediction %}{{ churn_prediction.get_risk_level_display }} {{ churn_prediction.risk_score }}{% else %}Pending{% endif %}</strong></div>
+<section class="lovable-kpi-grid detail-kpi-grid">
+    <article class="lovable-kpi-card"><div><span>Total Playtime</span><strong>{{ player.playtime_hours }}h</strong><small>{{ player.total_playtime_minutes }} minutes</small></div><i>PT</i></article>
+    <article class="lovable-kpi-card"><div><span>Positive Rate</span><strong>{{ player.positive_rate }}%</strong><small>Review sentiment</small></div><i>PR</i></article>
+    <article class="lovable-kpi-card"><div><span>Genre Diversity</span><strong>{{ player.genre_diversity }}</strong><small>Preference breadth</small></div><i>GN</i></article>
 </section>
 
-<section class="two-column">
-    <div>
-        <h2>Recommendations</h2>
-        <table>
-            <thead><tr><th>Game</th><th>Match</th><th>Reason</th></tr></thead>
-            <tbody>
-                {% for recommendation in recommendations %}
-                    <tr>
-                        <td>{{ recommendation.game.title }}</td>
-                        <td>{{ recommendation.match_score }}</td>
-                        <td>{{ recommendation.reason }}</td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="3">No recommendations.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    <div>
-        <h2>Recent Interactions</h2>
-        <table>
-            <thead><tr><th>Game</th><th>Event</th><th>Date</th></tr></thead>
-            <tbody>
-                {% for interaction in interactions %}
-                    <tr>
-                        <td>{{ interaction.game.title }}</td>
-                        <td>{{ interaction.get_event_type_display }}</td>
-                        <td>{{ interaction.occurred_at|date:"Y-m-d H:i" }}</td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="3">No interactions.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+<section class="profile-story-grid admin-detail-grid">
+    <article class="chart-panel lovable-panel timeline-panel">
+        <div class="lovable-panel-title"><div><h2>Daily Signals</h2><p>Recent activity timeline</p></div></div>
+        <ol class="activity-timeline">
+            {% for row in activity %}
+                <li>
+                    <div class="timeline-dot"></div>
+                    <div>
+                        <time>{{ row.day }}</time>
+                        <strong>{{ row.sessions }} interaction{% if row.sessions != 1 %}s{% endif %}</strong>
+                        <p>{{ row.playtime }} minutes playtime signal.</p>
+                    </div>
+                </li>
+            {% empty %}
+                <li><div class="timeline-dot"></div><div><strong>No activity</strong><p>No interaction rows found.</p></div></li>
+            {% endfor %}
+        </ol>
+    </article>
+
+    <article class="chart-panel lovable-panel interaction-panel">
+        <div class="lovable-panel-title"><div><h2>Top Matches</h2><p>Recommendation queue for this player</p></div></div>
+        <div class="interaction-stack">
+            {% for recommendation in recommendations %}
+                <article class="interaction-card">
+                    <div class="card-topline"><span class="match-pill">{{ recommendation.match_score }}</span><span>{{ recommendation.game.genres|join:", " }}</span></div>
+                    <h3>{{ recommendation.game.title }}</h3>
+                    <p>{{ recommendation.reason }}</p>
+                </article>
+            {% empty %}
+                <article class="empty-state"><h3>No recommendations</h3><p>No recommendation rows found.</p></article>
+            {% endfor %}
+        </div>
+    </article>
 </section>
 {% endblock %}
+

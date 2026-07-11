@@ -1,62 +1,117 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}Player Home{% endblock %}
+{% block body_class %}player-home-page{% endblock %}
 
 {% block content %}
-<section class="hero">
-    <h1>Welcome, {{ player.display_name }}</h1>
-    <p>Your personal recommendations and platform trends are shown without exposing other players' private data.</p>
+<section class="player-hero">
+    <div class="motion-grid" aria-hidden="true"></div>
+    <div class="hero-copy">
+        <p class="eyebrow">Personal game radar</p>
+        <h1>Welcome back, {{ player.display_name }}</h1>
+        <p class="hero-lede">Your next play session is shaped by your Steam review history, genre taste, and recent activity.</p>
+        <div class="hero-actions">
+            <a class="btn primary" href="{% url 'player_recommendations' %}">Explore Matches</a>
+            <a class="btn ghost" href="{% url 'player_profile' %}">View Profile</a>
+        </div>
+    </div>
+    <div class="hero-status-panel">
+        <div class="status-ring">
+            <span>{{ player.positive_rate|floatformat:0 }}%</span>
+            <small>Positive</small>
+        </div>
+        <div class="status-list">
+            <div>
+                <span>Segment</span>
+                <strong>{{ player.get_segment_display }}</strong>
+            </div>
+            <div>
+                <span>Reviews</span>
+                <strong>{{ player.review_count }}</strong>
+            </div>
+            <div>
+                <span>Recent Playtime</span>
+                <strong>{{ player.recent_playtime_minutes }} min</strong>
+            </div>
+        </div>
+    </div>
 </section>
 
-<section class="metric-grid">
-    <div class="metric">
-        <span>Segment</span>
-        <strong>{{ player.get_segment_display }}</strong>
-    </div>
-    <div class="metric">
-        <span>Total Playtime</span>
-        <strong>{{ player.total_playtime_minutes }} min</strong>
-    </div>
-    <div class="metric">
-        <span>Churn Risk</span>
+<section class="player-pulse-grid">
+    <article class="pulse-card accent-green">
+        <span>Genre Signal</span>
+        <strong>{{ player.preferred_genres|join:", " }}</strong>
+        <p>Built from the games you reviewed positively.</p>
+    </article>
+    <article class="pulse-card accent-coral">
+        <span>Risk Watch</span>
         <strong>{% if churn_prediction %}{{ churn_prediction.get_risk_level_display }}{% else %}Pending{% endif %}</strong>
+        <p>{% if churn_prediction %}{{ churn_prediction.risk_score }} risk score from recent playtime and last played date.{% else %}More activity data is needed.{% endif %}</p>
+    </article>
+    <article class="pulse-card accent-gold">
+        <span>Play Depth</span>
+        <strong>{{ player.total_playtime_minutes }} min</strong>
+        <p>{{ player.genre_diversity }} genre clusters detected in your profile.</p>
+    </article>
+</section>
+
+<section class="showcase-section">
+    <div class="section-heading">
+        <p class="eyebrow">Recommended now</p>
+        <h2>Games matched to your taste</h2>
+    </div>
+    <div class="recommendation-showcase">
+        {% for recommendation in recommendations %}
+            <article class="recommendation-card" style="--stagger: {{ forloop.counter0 }}0ms">
+                <div class="card-topline">
+                    <span class="match-pill">{{ recommendation.match_score }} match</span>
+                    <span>{{ recommendation.game.genres|join:", " }}</span>
+                </div>
+                <h3>{{ recommendation.game.title }}</h3>
+                <p>{{ recommendation.reason }}</p>
+                <a href="{% url 'player_recommendations' %}">Open recommendation</a>
+            </article>
+        {% empty %}
+            <article class="empty-state">
+                <h3>No matches yet</h3>
+                <p>Import review data or generate recommendations to unlock this area.</p>
+            </article>
+        {% endfor %}
     </div>
 </section>
 
-<section class="two-column">
+<section class="discovery-band">
     <div>
-        <h2>Top Recommendations</h2>
-        <table>
-            <thead>
-                <tr><th>Game</th><th>Match</th><th>Reason</th></tr>
-            </thead>
-            <tbody>
-                {% for recommendation in recommendations %}
-                    <tr>
-                        <td>{{ recommendation.game.title }}</td>
-                        <td>{{ recommendation.match_score }}</td>
-                        <td>{{ recommendation.reason }}</td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="3">No recommendations yet.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <p class="eyebrow">Trending in the dataset</p>
+        <h2>What players are orbiting</h2>
     </div>
-    <div>
-        <h2>Popular Games</h2>
-        <table>
-            <thead>
-                <tr><th>Game</th><th>Popularity</th></tr>
-            </thead>
-            <tbody>
-                {% for game in hot_games %}
-                    <tr><td>{{ game.game__title }}</td><td>{{ game.popularity|floatformat:1 }}</td></tr>
-                {% empty %}
-                    <tr><td colspan="2">No trend data yet.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div class="hot-game-strip">
+        {% for game in hot_games %}
+            <article>
+                <strong>{{ game.game__title }}</strong>
+                <span>{{ game.popularity|floatformat:1 }} popularity</span>
+            </article>
+        {% empty %}
+            <article>
+                <strong>No trend data</strong>
+                <span>Run the Steam 2025 importer first.</span>
+            </article>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="genre-cloud-section">
+    <div class="section-heading">
+        <p class="eyebrow">Genre movement</p>
+        <h2>Signals from recent review activity</h2>
+    </div>
+    <div class="genre-cloud">
+        {% for genre in genre_trends %}
+            <span>{{ genre.genre }} <strong>{{ genre.popularity|floatformat:1 }}</strong></span>
+        {% empty %}
+            <span>Unclassified <strong>0.0</strong></span>
+        {% endfor %}
     </div>
 </section>
 {% endblock %}
+

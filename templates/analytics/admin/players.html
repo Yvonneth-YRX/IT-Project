@@ -1,35 +1,64 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}Players{% endblock %}
+{% block body_class %}admin-players-page{% endblock %}
 
 {% block content %}
-<section class="page-title">
-    <h1>Players</h1>
-    <p>Admin-only player list.</p>
+<section class="admin-page-heading players-heading">
+    <div>
+        <h1>Players</h1>
+        <p>{{ total_players }} profiles &middot; click to view full analytics</p>
+    </div>
+    <form class="admin-search" method="get">
+        <label for="player-search">Search players</label>
+        <input id="player-search" name="q" type="search" value="{{ query }}" placeholder="Search players...">
+    </form>
 </section>
 
-<table>
-    <thead>
-        <tr>
-            <th>Player</th>
-            <th>Username</th>
-            <th>Segment</th>
-            <th>Last Active</th>
-            <th>Detail</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for player in players %}
-            <tr>
-                <td>{{ player.display_name }}</td>
-                <td>{{ player.user.username }}</td>
-                <td>{{ player.get_segment_display }}</td>
-                <td>{{ player.last_active_at|date:"Y-m-d H:i" }}</td>
-                <td><a href="{% url 'admin_player_detail' player.id %}">Open</a></td>
-            </tr>
-        {% empty %}
-            <tr><td colspan="5">No players.</td></tr>
+<section class="lovable-player-grid">
+    {% for player in players %}
+        <a class="lovable-player-card" href="{% url 'admin_player_detail' player.id %}">
+            <div class="player-card-top">
+                <span class="player-initials">{{ player.initials }}</span>
+                <div>
+                    <h2>{{ player.display_name }}</h2>
+                    <p>{{ player.get_segment_display }} &middot; L{{ player.genre_diversity }}</p>
+                </div>
+            </div>
+            <div class="player-stat-pair">
+                <span>Playtime<strong>{{ player.playtime_hours }}h</strong></span>
+                <span>Last Active<strong>{{ player.last_active_label }}</strong></span>
+            </div>
+            <div class="player-risk-block">
+                <span>Churn Risk</span>
+                {% if player.latest_churn %}
+                    <strong class="risk-badge risk-{{ player.risk_level }}">{{ player.latest_churn.get_risk_level_display }} &middot; {{ player.latest_churn.risk_score|floatformat:0 }}</strong>
+                {% else %}
+                    <strong class="risk-badge risk-low">Pending &middot; 0</strong>
+                {% endif %}
+            </div>
+        </a>
+    {% empty %}
+        <article class="empty-state"><h2>No players found</h2><p>Try another search or import the Steam 2025 data first.</p></article>
+    {% endfor %}
+</section>
+
+<section class="chart-panel lovable-panel player-segment-panel compact-segment-panel">
+    <div class="lovable-panel-title">
+        <div>
+            <h2>Player Segmentation</h2>
+            <p>Cohort-level distribution from imported behaviour features</p>
+        </div>
+    </div>
+    <div class="horizontal-chart-list compact-bars">
+        {% for row in segment_distribution %}
+            <div class="horizontal-chart-row">
+                <span>{{ row.segment|title }}</span>
+                <div class="bar-track"><span style="width: {{ row.percent }}%"></span></div>
+                <strong>{{ row.total }}</strong>
+            </div>
         {% endfor %}
-    </tbody>
-</table>
+    </div>
+</section>
 {% endblock %}
+

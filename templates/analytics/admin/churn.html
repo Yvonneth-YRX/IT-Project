@@ -1,47 +1,62 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}Churn Dashboard{% endblock %}
+{% block body_class %}admin-churn-page{% endblock %}
 
 {% block content %}
-<section class="page-title">
-    <h1>Churn Dashboard</h1>
-    <p>Admin-only churn risk monitoring.</p>
+<section class="admin-page-heading">
+    <div>
+        <h1>Churn Dashboard</h1>
+        <p>Risk is visualized as a proxy indicator using recent playtime and last played signals.</p>
+    </div>
+    <span class="admin-update-chip">Reference {{ reference_at|date:"Y-m-d" }}</span>
 </section>
 
-<section class="two-column">
-    <div>
-        <h2>Risk Distribution</h2>
-        <table>
-            <thead><tr><th>Risk Level</th><th>Total</th><th>Average Score</th></tr></thead>
-            <tbody>
+<section class="lovable-dashboard-grid churn-dashboard-grid">
+    <article class="chart-panel lovable-panel">
+        <div class="lovable-panel-title">
+            <div>
+                <h2>Risk Split</h2>
+                <p>{{ total_predictions }} model predictions</p>
+            </div>
+        </div>
+        <div class="risk-ring-layout compact-risk-ring">
+            <div class="risk-ring"></div>
+            <div class="risk-ring-legend">
                 {% for row in risk_distribution %}
-                    <tr>
-                        <td>{{ row.risk_level }}</td>
-                        <td>{{ row.total }}</td>
-                        <td>{{ row.average_score|floatformat:1 }}</td>
-                    </tr>
+                    <span class="risk-legend-item risk-{{ row.risk_level }}">{{ row.risk_level|title }} <b>{{ row.percent }}%</b></span>
+                    <small>{{ row.total }} players &middot; avg {{ row.average_score|floatformat:1 }}</small>
                 {% empty %}
-                    <tr><td colspan="3">No churn data.</td></tr>
+                    <span>No churn data</span>
                 {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    <div>
-        <h2>High Risk Players</h2>
-        <table>
-            <thead><tr><th>Player</th><th>Score</th><th>Detail</th></tr></thead>
-            <tbody>
-                {% for prediction in high_risk_players %}
-                    <tr>
-                        <td>{{ prediction.player.display_name }}</td>
-                        <td>{{ prediction.risk_score }}</td>
-                        <td><a href="{% url 'admin_player_detail' prediction.player.id %}">Open</a></td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="3">No high-risk players.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+            </div>
+        </div>
+    </article>
+
+    <article class="chart-panel lovable-panel panel-wide">
+        <div class="lovable-panel-title">
+            <div>
+                <h2>High Risk Players</h2>
+                <p>Priority queue for retention actions</p>
+            </div>
+        </div>
+        <div class="risk-card-grid lovable-risk-grid">
+            {% for prediction in high_risk_players %}
+                <a class="risk-player-card lovable-risk-card" href="{% url 'admin_player_detail' prediction.player.id %}">
+                    <div class="card-topline">
+                        <span class="risk-badge risk-{{ prediction.risk_level }}">{{ prediction.get_risk_level_display }}</span>
+                        <span>{{ prediction.risk_score|floatformat:0 }}</span>
+                    </div>
+                    <h3>{{ prediction.player.display_name }}</h3>
+                    <p>{{ prediction.player.get_segment_display }} &middot; {{ prediction.player.review_count }} reviews</p>
+                    <div class="bar-track danger"><span style="width: {{ prediction.risk_score }}%"></span></div>
+                    <small>{{ prediction.explanation|join:" "|truncatechars:120 }}</small>
+                </a>
+            {% empty %}
+                <article class="empty-state"><h2>No high-risk players</h2><p>The current import has no high-risk predictions.</p></article>
+            {% endfor %}
+        </div>
+    </article>
 </section>
 {% endblock %}
+

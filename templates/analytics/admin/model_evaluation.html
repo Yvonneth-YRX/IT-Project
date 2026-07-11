@@ -1,33 +1,115 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
-{% block title %}Model Evaluation{% endblock %}
+{% block title %}Analyst Dashboard{% endblock %}
+{% block body_class %}admin-model-page{% endblock %}
 
 {% block content %}
-<section class="page-title">
-    <h1>Model Evaluation</h1>
-    <p>Admin-only model performance details.</p>
+<section class="admin-page-heading">
+    <div>
+        <h1>Analyst Dashboard</h1>
+        <p>Cohort-level view: segmentation, churn distribution, genre preference and model evaluation.</p>
+    </div>
+    <span class="admin-update-chip">Latest training run</span>
 </section>
 
-<table>
-    <thead>
-        <tr>
-            <th>Model</th>
-            <th>Metric</th>
-            <th>Value</th>
-            <th>Evaluated At</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for evaluation in evaluations %}
-            <tr>
-                <td>{{ evaluation.model_name }}</td>
-                <td>{{ evaluation.metric_name }}</td>
-                <td>{{ evaluation.metric_value }}</td>
-                <td>{{ evaluation.evaluated_at|date:"Y-m-d H:i" }}</td>
-            </tr>
-        {% empty %}
-            <tr><td colspan="4">No evaluation results.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
+<section class="lovable-analyst-grid">
+    <article class="chart-panel lovable-panel">
+        <div class="lovable-panel-title">
+            <div>
+                <h2>Player Segmentation</h2>
+                <p>K-means style grouping on behaviour features</p>
+            </div>
+        </div>
+        <div class="vertical-bar-chart">
+            {% for row in segment_distribution %}
+                <div class="vertical-bar-item">
+                    <span style="height: {{ row.percent }}%"></span>
+                    <strong>{{ row.segment|title }}</strong>
+                </div>
+            {% empty %}
+                <p>No segment data.</p>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="chart-panel lovable-panel">
+        <div class="lovable-panel-title">
+            <div>
+                <h2>Churn Risk Distribution</h2>
+                <p>Predicted across the active base</p>
+            </div>
+        </div>
+        <div class="risk-ring-layout">
+            <div class="risk-ring"></div>
+            <div class="risk-ring-legend">
+                {% for row in risk_distribution %}
+                    <span class="risk-legend-item risk-{{ row.risk_level }}">{{ row.risk_level|title }} <b>{{ row.percent }}%</b></span>
+                {% empty %}
+                    <span>No churn data</span>
+                {% endfor %}
+            </div>
+        </div>
+    </article>
+
+    <article class="chart-panel lovable-panel panel-wide">
+        <div class="lovable-panel-title">
+            <div>
+                <h2>Genre Preference Distribution</h2>
+                <p>Player counts per genre signal</p>
+            </div>
+        </div>
+        <div class="horizontal-chart-list">
+            {% for row in genre_chart %}
+                <div class="horizontal-chart-row">
+                    <span>{{ row.genre }}</span>
+                    <div class="bar-track"><span style="width: {{ row.bar_width }}%"></span></div>
+                    <strong>{{ row.popularity|floatformat:0 }}</strong>
+                </div>
+            {% empty %}
+                <p>No genre trend data.</p>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="chart-panel lovable-panel model-score-panel">
+        <div class="lovable-panel-title">
+            <div>
+                <h2>Model Evaluation</h2>
+                <p>Latest training and import quality metrics</p>
+            </div>
+        </div>
+        <div class="model-score-list">
+            {% for evaluation in evaluations|slice:":5" %}
+                <div class="model-score-row">
+                    <span>{{ evaluation.metric_name }}</span>
+                    <strong>{{ evaluation.metric_value }}</strong>
+                    <div class="bar-track"><span style="width: {{ evaluation.bar_width }}%"></span></div>
+                </div>
+            {% empty %}
+                <p>No evaluation results. Run the importer to populate model metrics.</p>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="chart-panel lovable-panel panel-full">
+        <div class="lovable-panel-title">
+            <div>
+                <h2>Engagement Trend</h2>
+                <p>Sessions and active players over 30 days</p>
+            </div>
+            <div class="chart-legend"><span class="cyan-dot"></span> Sessions <span class="green-dot"></span> Players</div>
+        </div>
+        <div class="activity-chart short-chart">
+            {% for row in activity_chart %}
+                <div class="activity-day" title="{{ row.day }} &middot; {{ row.sessions }} sessions &middot; {{ row.players }} players">
+                    <span class="player-line" style="height: {{ row.player_height }}%"></span>
+                    <span class="session-line" style="height: {{ row.session_height }}%"></span>
+                </div>
+            {% empty %}
+                <p>No activity data available.</p>
+            {% endfor %}
+        </div>
+    </article>
+</section>
 {% endblock %}
+

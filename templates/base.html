@@ -1,4 +1,4 @@
-{% load static %}
+﻿{% load static %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,31 +7,73 @@
     <title>{% block title %}Player Analytics Platform{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
 </head>
-<body>
-    <header class="site-header">
-        <a class="brand" href="{% url 'home' %}">Player Analytics</a>
-        <nav class="nav">
-            {% if user.is_authenticated %}
-                <a href="{% url 'player_home' %}">Home / Trends</a>
-                <a href="{% url 'player_games' %}">Games</a>
-                <a href="{% url 'player_profile' %}">My Profile</a>
-                <a href="{% url 'player_recommendations' %}">My Recommendations</a>
-                {% if user.is_staff %}
-                    <a href="{% url 'admin_overview' %}">Admin Overview</a>
-                    <a href="{% url 'admin_players' %}">Players</a>
-                    <a href="{% url 'admin_churn_dashboard' %}">Churn</a>
-                    <a href="{% url 'admin_model_evaluation' %}">Model Evaluation</a>
-                {% endif %}
-                <form class="logout-form" method="post" action="{% url 'logout' %}">
-                    {% csrf_token %}
-                    <button type="submit">Logout</button>
-                </form>
-            {% endif %}
-        </nav>
-    </header>
+<body class="{% if user.is_authenticated %}{% if user.is_staff %}admin-shell{% else %}player-shell{% endif %}{% else %}login-shell{% endif %} {% block body_class %}{% endblock %}">
+    {% if user.is_authenticated and user.is_staff %}
+        <aside class="admin-sidebar">
+            <a class="admin-brand" href="{% url 'admin_overview' %}">
+                <span class="admin-brand-mark">PA</span>
+                <span>
+                    <strong>Player Analytics</strong>
+                    <small>Insight Console</small>
+                </span>
+            </a>
 
-    <main class="page">
-        {% block content %}{% endblock %}
-    </main>
+
+            <nav class="admin-nav">
+                <a class="{% if request.resolver_match.url_name == 'admin_overview' %}active{% endif %}" href="{% url 'admin_overview' %}">
+                    <span class="nav-icon">AO</span>
+                    <span>Analytics Overview</span>
+                </a>
+                <a class="{% if request.resolver_match.url_name == 'player_games' %}active{% endif %}" href="{% url 'player_games' %}">
+                    <span class="nav-icon">GM</span>
+                    <span>Games</span>
+                </a>
+                <a class="{% if request.resolver_match.url_name == 'admin_players' or request.resolver_match.url_name == 'admin_player_detail' %}active{% endif %}" href="{% url 'admin_players' %}">
+                    <span class="nav-icon">PL</span>
+                    <span>Players</span>
+                </a>
+                <a class="{% if request.resolver_match.url_name == 'admin_churn_dashboard' %}active{% endif %}" href="{% url 'admin_churn_dashboard' %}">
+                    <span class="nav-icon">CH</span>
+                    <span>Churn Dashboard</span>
+                </a>
+                <a class="{% if request.resolver_match.url_name == 'admin_model_evaluation' %}active{% endif %}" href="{% url 'admin_model_evaluation' %}">
+                    <span class="nav-icon">ME</span>
+                    <span>Model Evaluation</span>
+                </a>
+            </nav>
+
+            <form class="admin-logout-form" method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit">Logout</button>
+            </form>
+        </aside>
+        <main class="page admin-main">
+    {% else %}
+        <header class="site-header">
+            <a class="brand" href="{% url 'home' %}">
+                <span class="brand-mark">PA</span>
+                <span>Player Analytics</span>
+            </a>
+            <nav class="nav">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'player_home' %}">Home</a>
+                    <a href="{% url 'player_games' %}">Games</a>
+                    <a href="{% url 'player_profile' %}">Profile</a>
+                    <a href="{% url 'player_recommendations' %}">Recommendations</a>
+                    <form class="logout-form" method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit">Logout</button>
+                    </form>
+                {% endif %}
+            </nav>
+        </header>
+        <main class="page">
+    {% endif %}
+            {% block content %}{% endblock %}
+        </main>
 </body>
 </html>
+
+
+
+

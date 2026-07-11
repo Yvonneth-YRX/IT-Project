@@ -1,14 +1,21 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}Login{% endblock %}
+{% block body_class %}login-page{% endblock %}
 
 {% block content %}
-<section class="narrow-panel">
-    <h1>Login</h1>
-    <form method="post" class="form-panel">
+<section class="login-stage">
+    <div class="motion-grid" aria-hidden="true"></div>
+    <div class="login-copy">
+        <p class="eyebrow">Steam intelligence platform</p>
+        <h1>Player Analytics</h1>
+        <p>Enter the platform to explore personalized recommendations, player behaviour signals, and admin monitoring dashboards.</p>
+    </div>
+    <form method="post" class="form-panel login-panel">
         {% csrf_token %}
+        <h2>Login</h2>
         {{ form.as_p }}
-        <button type="submit">Login</button>
+        <button type="submit">Enter Platform</button>
     </form>
 </section>
 {% endblock %}

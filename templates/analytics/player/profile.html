@@ -1,83 +1,113 @@
 ﻿{% extends "base.html" %}
 
 {% block title %}My Profile{% endblock %}
+{% block body_class %}player-profile-page{% endblock %}
 
 {% block content %}
-<section class="page-title">
-    <h1>My Profile</h1>
-    <p>This page shows only your own player data from Steam review behaviour.</p>
+<section class="profile-hero-card">
+    <div class="profile-orbit" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+    <div class="profile-avatar">{{ player.display_name|slice:":1" }}</div>
+    <div class="profile-intro">
+        <p class="eyebrow">Player identity</p>
+        <h1>{{ player.display_name }}</h1>
+        <p>Your profile is generated from Steam review behaviour, playtime, genre preferences, and recommendation responses.</p>
+        <div class="profile-tags">
+            <span>{{ player.get_segment_display }}</span>
+            <span>{{ player.review_count }} reviews</span>
+            <span>{{ player.genre_diversity }} genres</span>
+        </div>
+    </div>
+    <div class="profile-risk-panel">
+        <span>Churn Risk</span>
+        <strong>{% if churn_prediction %}{{ churn_prediction.get_risk_level_display }}{% else %}Pending{% endif %}</strong>
+        <p>{% if churn_prediction %}{{ churn_prediction.risk_score }} score from recent playtime and last played signals.{% else %}More review activity is needed.{% endif %}</p>
+    </div>
 </section>
 
-<section class="metric-grid">
-    <div class="metric">
-        <span>Segment</span>
-        <strong>{{ player.get_segment_display }}</strong>
-    </div>
-    <div class="metric">
-        <span>Preferred Genres</span>
-        <strong>{{ player.preferred_genres|join:", " }}</strong>
-    </div>
-    <div class="metric">
-        <span>Review Count</span>
-        <strong>{{ player.review_count }}</strong>
-    </div>
-    <div class="metric">
+<section class="profile-metric-ribbon">
+    <article>
         <span>Positive Rate</span>
         <strong>{{ player.positive_rate }}%</strong>
-    </div>
-    <div class="metric">
+    </article>
+    <article>
         <span>Total Playtime</span>
         <strong>{{ player.total_playtime_minutes }} min</strong>
-    </div>
-    <div class="metric">
+    </article>
+    <article>
         <span>Recent Playtime</span>
         <strong>{{ player.recent_playtime_minutes }} min</strong>
-    </div>
-    <div class="metric">
-        <span>Genre Diversity</span>
-        <strong>{{ player.genre_diversity }}</strong>
-    </div>
-    <div class="metric">
-        <span>Churn Risk</span>
-        <strong>{% if churn_prediction %}{{ churn_prediction.get_risk_level_display }} {{ churn_prediction.risk_score }}{% else %}Pending{% endif %}</strong>
-    </div>
+    </article>
+    <article>
+        <span>Preferred Genres</span>
+        <strong>{{ player.preferred_genres|join:", " }}</strong>
+    </article>
 </section>
 
-<section class="two-column">
-    <div>
-        <h2>My Activity Trend</h2>
-        <table>
-            <thead><tr><th>Date</th><th>Review Events</th><th>Playtime</th></tr></thead>
-            <tbody>
-                {% for row in own_activity %}
-                    <tr>
-                        <td>{{ row.day }}</td>
-                        <td>{{ row.sessions }}</td>
-                        <td>{{ row.playtime }} min</td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="3">No activity yet.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    <div>
-        <h2>Recent Interactions</h2>
-        <table>
-            <thead><tr><th>Game</th><th>Recommended</th><th>Playtime</th><th>Date</th></tr></thead>
-            <tbody>
-                {% for interaction in interactions %}
-                    <tr>
-                        <td>{{ interaction.game.title }}</td>
-                        <td>{% if interaction.is_recommended %}Yes{% else %}No{% endif %}</td>
-                        <td>{{ interaction.playtime_minutes }} min</td>
-                        <td>{{ interaction.occurred_at|date:"Y-m-d" }}</td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="4">No interactions yet.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+<section class="profile-story-grid">
+    <article class="timeline-panel">
+        <div class="section-heading compact">
+            <div>
+                <p class="eyebrow">Activity trail</p>
+                <h2>Recent review rhythm</h2>
+            </div>
+        </div>
+        <ol class="activity-timeline">
+            {% for row in own_activity %}
+                <li>
+                    <div class="timeline-dot"></div>
+                    <div>
+                        <time>{{ row.day }}</time>
+                        <strong>{{ row.sessions }} review event{% if row.sessions != 1 %}s{% endif %}</strong>
+                        <p>{{ row.playtime }} minutes of playtime signal.</p>
+                    </div>
+                </li>
+            {% empty %}
+                <li>
+                    <div class="timeline-dot"></div>
+                    <div>
+                        <strong>No activity yet</strong>
+                        <p>Import review data to build the player timeline.</p>
+                    </div>
+                </li>
+            {% endfor %}
+        </ol>
+    </article>
+
+    <article class="timeline-panel interaction-panel">
+        <div class="section-heading compact">
+            <div>
+                <p class="eyebrow">Review moments</p>
+                <h2>Recent interactions</h2>
+            </div>
+        </div>
+        <div class="interaction-stack">
+            {% for interaction in interactions %}
+                <article class="interaction-card">
+                    <div class="card-topline">
+                        <span class="soft-pill">{{ interaction.occurred_at|date:"Y-m-d" }}</span>
+                        <span>{% if interaction.is_recommended %}Recommended{% else %}Not recommended{% endif %}</span>
+                    </div>
+                    <h3>{{ interaction.game.title }}</h3>
+                    <p>{{ interaction.playtime_minutes }} minutes played before this review signal.</p>
+                    <div class="game-genre-row small">
+                        {% for genre in interaction.game.genres %}
+                            <span>{{ genre }}</span>
+                        {% empty %}
+                            <span>Unclassified</span>
+                        {% endfor %}
+                    </div>
+                </article>
+            {% empty %}
+                <article class="empty-state">
+                    <h3>No interactions yet</h3>
+                    <p>Review events will appear here after importing data.</p>
+                </article>
+            {% endfor %}
+        </div>
+    </article>
 </section>
 {% endblock %}

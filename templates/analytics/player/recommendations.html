@@ -1,33 +1,36 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}My Recommendations{% endblock %}
+{% block body_class %}player-recommendations-page{% endblock %}
 
 {% block content %}
-<section class="page-title">
+<section class="page-title player-title">
+    <p class="eyebrow">Match list</p>
     <h1>My Recommendations</h1>
-    <p>Personalized recommendations with explainable match reasons.</p>
+    <p>Games ranked by your genre preferences, review history, and Steam recommendation signals.</p>
 </section>
 
-<table>
-    <thead>
-        <tr>
-            <th>Game</th>
-            <th>Genres</th>
-            <th>Match Score</th>
-            <th>Explanation</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for recommendation in recommendations %}
-            <tr>
-                <td>{{ recommendation.game.title }}</td>
-                <td>{{ recommendation.game.genres|join:", " }}</td>
-                <td>{{ recommendation.match_score }}</td>
-                <td>{{ recommendation.reason }}</td>
-            </tr>
-        {% empty %}
-            <tr><td colspan="4">No recommendations yet.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
+<section class="recommendation-grid-full">
+    {% for recommendation in recommendations %}
+        <article class="recommendation-card large" style="--stagger: {{ forloop.counter0 }}0ms">
+            <div class="card-topline">
+                <span class="match-pill">{{ recommendation.match_score }} match</span>
+                <span>{{ recommendation.game.genres|join:", " }}</span>
+            </div>
+            <h2>{{ recommendation.game.title }}</h2>
+            <p>{{ recommendation.reason }}</p>
+            <div class="mini-specs">
+                <span>{% if recommendation.game.is_free %}Free{% else %}${{ recommendation.game.price }}{% endif %}</span>
+                <span>{{ recommendation.game.average_rating }} rating</span>
+                <span>{{ recommendation.game.recommendations_total }} Steam signals</span>
+            </div>
+        </article>
+    {% empty %}
+        <article class="empty-state">
+            <h2>No recommendations yet</h2>
+            <p>Run the Steam 2025 importer to generate personalized matches.</p>
+        </article>
+    {% endfor %}
+</section>
 {% endblock %}
+
