@@ -954,6 +954,7 @@ class AccessControlTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse("login"), response["Location"])
 
+    @override_settings(ANALYTICS_DATA_MODE="demo")
     def test_player_research_uses_filters_and_twenty_five_row_pages(self):
         """Keep the audience directory compact while preserving useful comparison controls."""
         users = [User(username=f"generated-{index}") for index in range(26)]
