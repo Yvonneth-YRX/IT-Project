@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Platform Guide{% endblock %}
+{% block body_class %}public-help-page{% endblock %}
+
+{% block content %}
+<section class="public-help-panel">
+    <div class="guide-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+    <p class="eyebrow">Choose your route</p>
+    <h1>One game catalogue, three ways to explore.</h1>
+    <p class="public-lede">
+        Start with public Steam evidence, create a player identity for personal
+        discovery, or enter the analyst workspace with staff access.
+    </p>
+
+    <div class="access-step-grid">
+        <article>
+            <strong>01</strong>
+            <span>Guest route</span>
+            <h2>Browse the game world</h2>
+            <p>Explore covers, genres, prices and current Steam reception without an account.</p>
+            <a href="{% url 'public_game_explorer' %}">Explore games &rarr;</a>
+        </article>
+        <article>
+            <strong>02</strong>
+            <span>Player route</span>
+            <h2>Build your identity</h2>
+            <p>Maintain a profile, review games and receive explainable discovery suggestions.</p>
+            <a href="{% url 'register' %}">Create an account &rarr;</a>
+        </article>
+        <article>
+            <strong>03</strong>
+            <span>Analyst route</span>
+            <h2>Use decision tools</h2>
+            <p>Staff accounts can compare market evidence, audience groups and recommendation performance.</p>
+            <a href="{% url 'login' %}">Sign in &rarr;</a>
+        </article>
+    </div>
+
+    <div class="hero-actions">
+        <a class="btn primary" href="{% url 'public_game_explorer' %}">Explore as a guest</a>
+        <a class="btn ghost" href="{% url 'home' %}">Back to overview</a>
+    </div>
+</section>
+{% endblock %}

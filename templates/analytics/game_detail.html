@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}{{ game.title }}{% endblock %}
+{% block body_class %}game-detail-page{% endblock %}
+
+{% block content %}
+<nav class="detail-breadcrumb" aria-label="Breadcrumb">
+    <a href="{% url 'player_games' %}">Games</a><span aria-hidden="true">/</span><span>{{ game.title }}</span>
+</nav>
+
+<section class="game-detail-hero">
+    <div class="game-detail-cover">
+        {% if game.cover_url %}
+            <img src="{{ game.cover_url }}" alt="{{ game.title }} cover artwork" referrerpolicy="no-referrer" onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
+        {% endif %}
+        <div class="game-cover-fallback" {% if game.cover_url %}hidden{% endif %}>
+            <span>{{ game.title|slice:":1"|upper }}</span><small>Cover unavailable</small>
+        </div>
+    </div>
+    <div class="game-detail-intro">
+        <div class="card-topline"><span class="soft-pill">Game catalogue</span><span>{% if game.is_free %}Free to play{% else %}&pound;{{ game.price }}{% endif %}</span></div>
+        <h1>{{ game.title }}</h1>
+        {% if game.developer %}<p class="detail-developer">Developed by {{ game.developer }}</p>{% endif %}
+        <div class="game-genre-row">
+            {% for genre in game.genres %}<span>{{ genre }}</span>{% empty %}<span>Unclassified</span>{% endfor %}
+        </div>
+        <div class="detail-platforms platform-row">
+            {% if game.supports_windows %}<span>Windows</span>{% endif %}
+            {% if game.supports_mac %}<span>Mac</span>{% endif %}
+            {% if game.supports_linux %}<span>Linux</span>{% endif %}
+            {% if not game.supports_windows and not game.supports_mac and not game.supports_linux %}<span>Platforms not reported</span>{% endif %}
+        </div>
+        {% if can_review %}
+            <div class="detail-preference-panel">
+                <div>
+                    <span>Your library</span>
+                    <small>{% if current_preference.event_type == 'favourite' %}Saved for later{% elif current_preference.event_type == 'dismiss' %}Marked not interested{% else %}No preference selected{% endif %}</small>
+                </div>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="preference">
+                    {% if preference_delivery %}<input type="hidden" name="delivery_id" value="{{ preference_delivery.id }}">{% endif %}
+                    <button class="{% if current_preference.event_type == 'favourite' %}is-selected{% endif %}" name="event_type" value="favourite" type="submit">{% if current_preference.event_type == 'favourite' %}Saved{% else %}Save{% endif %}</button>
+                    <button class="is-muted {% if current_preference.event_type == 'dismiss' %}is-selected{% endif %}" name="event_type" value="dismiss" type="submit">Not interested</button>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="game-detail-stat-grid" aria-label="Game evidence summary">
+    <article>
+        <span>Steam positive</span>
+        <strong>{% if steam_reviews and steam_reviews.positive_percentage is not None %}{{ steam_reviews.positive_percentage }}%{% else %}N/A{% endif %}</strong>
+        <small>{% if steam_reviews %}Official recommendation result{% else %}Awaiting Steam sync{% endif %}</small>
+    </article>
+    <article>
+        <span>Steam reviews</span>
+        <strong>{% if steam_reviews %}{{ steam_reviews.total_reviews }}{% else %}N/A{% endif %}</strong>
+        <small>{% if steam_reviews %}{{ steam_reviews.total_positive }} positive · {{ steam_reviews.total_negative }} negative{% else %}No current evidence cached{% endif %}</small>
+    </article>
+    <article>
+        <span>Metacritic</span>
+        <strong>{% if game.average_rating %}{{ game.average_rating }}{% else %}N/A{% endif %}</strong>
+        <small>Catalogue metadata</small>
+    </article>
+    <article>
+        <span>Local rating</span>
+        <strong>{% if review_summary.average is not None %}{{ review_summary.average }} / 5{% else %}N/A{% endif %}</strong>
+        <small>{{ review_summary.total }} local review{{ review_summary.total|pluralize }}</small>
+    </article>
+</section>
+
+<section class="steam-reception-panel" aria-labelledby="steam-reception-title">
+    <div class="steam-reception-heading">
+        <div>
+            <p class="eyebrow">Steam signal interpretation</p>
+            <h2 id="steam-reception-title">What the current result means</h2>
+        </div>
+    </div>
+    {% if steam_reviews %}
+        <div class="steam-reception-grid">
+            <article><span>Reception</span><strong>{{ steam_reception_interpretation }}</strong><small>{{ steam_reviews.review_score_description|default:"Steam has not assigned a summary label" }}</small></article>
+            <article><span>Evidence weight</span><strong>{{ steam_evidence_strength }}</strong><small>Based on {{ steam_reviews.total_reviews }} aggregated Steam reviews</small></article>
+            <article><span>Freshness</span><strong>{% if steam_reviews_stale %}Refresh recommended{% else %}Current cache{% endif %}</strong><small>Synchronised {{ steam_reviews.fetched_at|date:"j F Y, H:i T" }}</small></article>
+            <article>
+                <span>Direction</span>
+                {% if steam_review_trend %}
+                    <strong>{% if steam_review_trend.positive_change is None %}Review volume only{% elif steam_review_trend.positive_change > 0 %}Improving{% elif steam_review_trend.positive_change < 0 %}Declining{% else %}Stable{% endif %}</strong>
+                    <small>{% if steam_review_trend.review_change > 0 %}+{% endif %}{{ steam_review_trend.review_change }} reviews over {{ steam_review_trend.days }} day{{ steam_review_trend.days|pluralize }}{% if steam_review_trend.positive_change is not None %}; {% if steam_review_trend.positive_change > 0 %}+{% endif %}{{ steam_review_trend.positive_change }} percentage points{% endif %}</small>
+                {% else %}
+                    <strong>Not enough history</strong><small>A second daily snapshot is needed before direction can be assessed</small>
+                {% endif %}
+            </article>
+        </div>
+        <div class="steam-reception-footnote">
+            {% if game.steam_app_id %}<a href="https://store.steampowered.com/app/{{ game.steam_app_id }}/#app_reviews_hash" target="_blank" rel="noopener noreferrer">View reviews on Steam <span aria-hidden="true">&rarr;</span></a>{% endif %}
+        </div>
+    {% else %}
+        <div class="steam-reception-empty"><strong>No Steam review result is cached for this game.</strong><p>Synchronise the catalogue to add an official Steam reception signal and timestamp.</p></div>
+    {% endif %}
+</section>
+
+<div class="game-detail-layout">
+    <section class="detail-panel game-information-panel">
+        <p class="eyebrow">About this game</p>
+        <h2>Catalogue information</h2>
+        <p>Stable catalogue metadata is retained for discovery. Current player opinion comes only from the separately timestamped Steam review evidence above.</p>
+        <dl class="game-facts">
+            <div><dt>Release date</dt><dd>{% if game.release_date %}{{ game.release_date|date:"j F Y" }}{% else %}Not reported{% endif %}</dd></div>
+            <div><dt>Type</dt><dd>{{ game.app_type|title }}</dd></div>
+            <div><dt>Price</dt><dd>{% if game.is_free %}Free{% else %}&pound;{{ game.price }}{% endif %}</dd></div>
+            <div><dt>Steam App ID</dt><dd>{{ game.steam_app_id|default:"Not reported" }}</dd></div>
+        </dl>
+        <div class="detail-category-list">
+            <h3>Features and categories</h3>
+            <div class="platform-row">{% for category in game.categories %}<span>{{ category }}</span>{% empty %}<span>Categories not reported</span>{% endfor %}</div>
+        </div>
+    </section>
+
+    <aside class="detail-panel community-score-panel">
+        <p class="eyebrow">Local community</p>
+        {% if review_summary.decisive %}<h2>{{ review_summary.recommended_percent }}% recommend</h2>{% else %}<h2>No recommendation result yet</h2>{% endif %}
+        <p>{{ review_summary.recommended }} recommended &middot; {{ review_summary.not_recommended }} not recommended &middot; {{ review_summary.neutral }} neutral.</p>
+        <div class="community-score-bar"><span style="width: {{ review_summary.recommended_percent }}%"></span></div>
+        {% if not can_review %}<p>Administrator access is read-only on reviews.</p>{% endif %}
+    </aside>
+</div>
+
+{% if can_review %}
+<section class="detail-panel review-editor">
+    <div><p class="eyebrow">Your evaluation</p><h2>{% if own_review %}Update your review{% else %}Write a review{% endif %}</h2><p>Your local rating is stored separately from Steam evidence.</p></div>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if review_form.non_field_errors %}<div class="form-error">{{ review_form.non_field_errors }}</div>{% endif %}
+        <fieldset class="rating-picker"><legend>Rating</legend>{{ review_form.rating }}{{ review_form.rating.errors }}<small>1&ndash;2: not recommended &middot; 3: neutral &middot; 4&ndash;5: recommended</small></fieldset>
+        <label>Your review {{ review_form.comment }}{{ review_form.comment.errors }}</label>
+        <div class="review-form-footer"><small>Maximum 2,000 characters. Keep the review focused on your own experience.</small><div>{% if own_review %}<button class="btn ghost" type="submit" name="action" value="delete" formnovalidate onclick="return confirm('Delete your review?');">Delete review</button>{% endif %}<button class="btn primary" type="submit">{% if own_review %}Update review{% else %}Publish review{% endif %}</button></div></div>
+    </form>
+</section>
+{% endif %}
+
+<section class="review-list-section" id="player-reviews">
+    <div class="section-heading"><div><p class="eyebrow">Player reviews</p><h2>What players say</h2></div><span>{{ review_summary.total }} total</span></div>
+    <div class="review-list">
+        {% for review in reviews %}
+            <article class="player-review-card {% if review.user_id == user.id %}is-own{% endif %}">
+                <div class="review-card-heading"><div class="review-author">{% if review.user.player_profile.avatar %}<img src="{{ review.user.player_profile.avatar.url }}" alt="">{% else %}<span>{{ review.user.player_profile.display_name|default:review.user.username|slice:':1'|upper }}</span>{% endif %}<div><strong>{{ review.user.player_profile.display_name|default:review.user.username }}</strong><small>{{ review.updated_at|date:"j M Y" }}{% if review.user_id == user.id %} &middot; Your review{% endif %}</small></div></div><span class="review-verdict {{ review.recommendation_tone }}">{{ review.recommendation_label }}</span></div>
+                <div class="review-stars" aria-label="{{ review.rating }} out of 5">{{ review.rating }} / 5</div>
+                <p>{{ review.comment|linebreaksbr }}</p>
+            </article>
+        {% empty %}
+            <article class="empty-state"><h3>No player reviews yet</h3><p>{% if can_review %}Be the first player to share a considered review.{% else %}No ordinary user has reviewed this game yet.{% endif %}</p></article>
+        {% endfor %}
+    </div>
+    {% include "analytics/_review_pagination.html" %}
+</section>
+{% endblock %}

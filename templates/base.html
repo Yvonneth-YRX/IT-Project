@@ -1,20 +1,31 @@
-﻿{% load static %}
+{% load static %}
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Player Analytics Platform{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <title>{% block title %}Steam Market Intelligence{% endblock %}</title>
+    <script>
+        (function () {
+            var theme = "light";
+            try {
+                var savedTheme = localStorage.getItem("sgi-theme");
+                if (savedTheme === "light" || savedTheme === "dark") theme = savedTheme;
+            } catch (error) {}
+            document.documentElement.dataset.theme = theme;
+            document.documentElement.style.colorScheme = theme;
+        }());
+    </script>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=20260907-9">
 </head>
 <body class="{% if user.is_authenticated %}{% if user.is_staff %}admin-shell{% else %}player-shell{% endif %}{% else %}login-shell{% endif %} {% block body_class %}{% endblock %}">
     {% if user.is_authenticated and user.is_staff %}
         <aside class="admin-sidebar">
             <a class="admin-brand" href="{% url 'admin_overview' %}">
-                <span class="admin-brand-mark">PA</span>
+                <span class="admin-brand-mark">MI</span>
                 <span>
-                    <strong>Player Analytics</strong>
-                    <small>Insight Console</small>
+                    <strong>Market Intelligence</strong>
+                    <small>Analyst Workspace</small>
                 </span>
             </a>
 
@@ -22,26 +33,36 @@
             <nav class="admin-nav">
                 <a class="{% if request.resolver_match.url_name == 'admin_overview' %}active{% endif %}" href="{% url 'admin_overview' %}">
                     <span class="nav-icon">AO</span>
-                    <span>Analytics Overview</span>
+                    <span>Market Overview</span>
                 </a>
+                <a class="{% if request.resolver_match.url_name == 'concept_positioning' %}active{% endif %}" href="{% url 'concept_positioning' %}">
+                    <span class="nav-icon">CP</span>
+                    <span>Concept Positioning</span>
+                </a>
+                <a class="{% if request.resolver_match.url_name == 'market_compare' %}active{% endif %}" href="{% url 'market_compare' %}"><span class="nav-icon">CM</span><span>Competitor Compare</span></a>
+                <a class="{% if request.resolver_match.url_name == 'evidence_quality' %}active{% endif %}" href="{% url 'evidence_quality' %}"><span class="nav-icon">DQ</span><span>Data & Evidence</span></a>
                 <a class="{% if request.resolver_match.url_name == 'player_games' %}active{% endif %}" href="{% url 'player_games' %}">
                     <span class="nav-icon">GM</span>
                     <span>Games</span>
                 </a>
                 <a class="{% if request.resolver_match.url_name == 'admin_players' or request.resolver_match.url_name == 'admin_player_detail' %}active{% endif %}" href="{% url 'admin_players' %}">
                     <span class="nav-icon">PL</span>
-                    <span>Players</span>
+                    <span>Player Research</span>
                 </a>
                 <a class="{% if request.resolver_match.url_name == 'admin_churn_dashboard' %}active{% endif %}" href="{% url 'admin_churn_dashboard' %}">
                     <span class="nav-icon">CH</span>
-                    <span>Churn Dashboard</span>
+                    <span>Inactivity Research</span>
                 </a>
                 <a class="{% if request.resolver_match.url_name == 'admin_model_evaluation' %}active{% endif %}" href="{% url 'admin_model_evaluation' %}">
-                    <span class="nav-icon">ME</span>
-                    <span>Model Evaluation</span>
+                    <span class="nav-icon">RI</span>
+                    <span>Recommendation Insights</span>
                 </a>
             </nav>
 
+            <button class="theme-toggle admin-theme-toggle" type="button" data-theme-toggle>
+                <span class="theme-toggle-icon" aria-hidden="true"></span>
+                <span class="theme-toggle-label"></span>
+            </button>
             <form class="admin-logout-form" method="post" action="{% url 'logout' %}">
                 {% csrf_token %}
                 <button type="submit">Logout</button>
@@ -52,25 +73,72 @@
         <header class="site-header">
             <a class="brand" href="{% url 'home' %}">
                 <span class="brand-mark">PA</span>
-                <span>Player Analytics</span>
+                <span>Steam Game Intelligence</span>
             </a>
             <nav class="nav">
                 {% if user.is_authenticated %}
                     <a href="{% url 'player_home' %}">Home</a>
                     <a href="{% url 'player_games' %}">Games</a>
-                    <a href="{% url 'player_profile' %}">Profile</a>
                     <a href="{% url 'player_recommendations' %}">Recommendations</a>
+                    <a href="{% url 'player_library' %}">My Library</a>
+                    <a class="player-nav-profile" href="{% url 'player_profile' %}">
+                        {% if user.player_profile.avatar %}<img src="{{ user.player_profile.avatar.url }}" alt="">{% else %}<span>{{ user.player_profile.display_name|slice:':1'|upper }}</span>{% endif %}
+                        <b>{{ user.player_profile.display_name }}</b>
+                    </a>
                     <form class="logout-form" method="post" action="{% url 'logout' %}">
                         {% csrf_token %}
                         <button type="submit">Logout</button>
                     </form>
+                {% else %}
+                    <a href="{% url 'home' %}">Overview</a>
+                    <a href="{% url 'public_game_explorer' %}">Explore games</a>
+                    <a href="{% url 'register' %}">Create account</a>
+                    <a class="nav-sign-in" href="{% url 'login' %}">Sign in</a>
                 {% endif %}
+                <button class="theme-toggle" type="button" data-theme-toggle>
+                    <span class="theme-toggle-icon" aria-hidden="true"></span>
+                    <span class="theme-toggle-label"></span>
+                </button>
             </nav>
         </header>
         <main class="page">
     {% endif %}
+            {% if messages %}
+                <div class="message-stack" aria-live="polite">
+                    {% for message in messages %}<div class="site-message {{ message.tags }}">{{ message }}</div>{% endfor %}
+                </div>
+            {% endif %}
             {% block content %}{% endblock %}
         </main>
+    {% block extra_js %}{% endblock %}
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var toggles = document.querySelectorAll("[data-theme-toggle]");
+
+            function updateControls() {
+                var isDark = root.dataset.theme === "dark";
+                toggles.forEach(function (button) {
+                    button.setAttribute("aria-pressed", String(isDark));
+                    button.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+                    button.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+                    button.querySelector(".theme-toggle-icon").textContent = isDark ? "☀" : "☾";
+                    button.querySelector(".theme-toggle-label").textContent = isDark ? "Light" : "Dark";
+                });
+            }
+
+            toggles.forEach(function (button) {
+                button.addEventListener("click", function () {
+                    var theme = root.dataset.theme === "dark" ? "light" : "dark";
+                    root.dataset.theme = theme;
+                    root.style.colorScheme = theme;
+                    try { localStorage.setItem("sgi-theme", theme); } catch (error) {}
+                    updateControls();
+                });
+            });
+            updateControls();
+        }());
+    </script>
 </body>
 </html>
 

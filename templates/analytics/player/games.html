@@ -13,7 +13,9 @@
         <p>Browse high-signal Steam games with personal match cues from your review profile.</p>
     {% endif %}
     <div class="library-stats">
-        <span>{{ games|length }} games shown</span>
+        <span>Games {{ page_obj.start_index }}&ndash;{{ page_obj.end_index }} of {{ paginator.count }}</span>
+        <span>90 games per page</span>
+        {% if selected_genre %}<span>{{ selected_genre }} games</span>{% endif %}
         {% if is_shared_catalogue %}
             <span>Shared admin/player catalogue</span>
         {% else %}
@@ -22,63 +24,89 @@
     </div>
 </section>
 
-<section class="game-card-grid">
-    {% for game in games %}
-        <article class="game-discovery-card" style="--stagger: {{ forloop.counter0 }}0ms">
-            <div class="game-card-glow" aria-hidden="true"></div>
-            <div class="card-topline">
-                {% if game.personal_recommendation %}
-                    <span class="match-pill">{{ game.personal_recommendation.match_score }} match</span>
-                {% else %}
-                    <span class="soft-pill">Discover</span>
+<div class="catalogue-browser-layout">
+    <aside class="catalogue-filter-panel">
+        <p class="eyebrow">Browse by genre</p>
+        <h2>Game types</h2>
+        <p>Select one of the most common catalogue genres.</p>
+        <nav class="genre-filter-list" aria-label="Filter games by genre">
+            <a class="{% if not selected_genre %}is-active{% endif %}" href="{% url 'player_games' %}">
+                <span>All games</span><small>Entire catalogue</small>
+            </a>
+            {% for genre in genre_choices %}
+                <a class="{% if selected_genre == genre %}is-active{% endif %}" href="?genre={{ genre|urlencode }}">
+                    <span>{{ genre }}</span><small>View collection</small>
+                </a>
+            {% endfor %}
+        </nav>
+    </aside>
+
+    <section class="game-card-grid catalogue-card-grid">
+        {% for game in games %}
+        <article class="recommendation-card recommendation-game-card catalogue-game-card" style="--stagger: {{ forloop.counter0 }}0ms">
+            <a class="recommendation-detail-link" href="{% url 'game_detail' game.id %}" aria-label="View details for {{ game.title }}">
+            <div class="recommendation-cover">
+                {% if game.cover_url %}
+                    <img
+                        src="{{ game.cover_url }}"
+                        alt="{{ game.title }} cover artwork"
+                        loading="lazy"
+                        decoding="async"
+                        referrerpolicy="no-referrer"
+                        onerror="this.hidden=true; this.nextElementSibling.hidden=false;"
+                    >
                 {% endif %}
-                <span>{% if game.is_free %}Free{% else %}${{ game.price }}{% endif %}</span>
-            </div>
-
-            <h2>{{ game.title }}</h2>
-
-            <div class="game-genre-row">
-                {% for genre in game.genres %}
-                    <span>{{ genre }}</span>
-                {% empty %}
-                    <span>Unclassified</span>
-                {% endfor %}
-            </div>
-
-            <div class="game-stat-row">
-                <div>
-                    <span>Rating</span>
-                    <strong>{{ game.average_rating }}</strong>
-                </div>
-                <div>
-                    <span>Popularity</span>
-                    <strong>{{ game.popularity_score }}</strong>
-                </div>
-                <div>
-                    <span>Signals</span>
-                    <strong>{{ game.recommendations_total }}</strong>
+                <div class="game-cover-fallback" {% if game.cover_url %}hidden{% endif %}>
+                    <span>{{ game.title|slice:":1"|upper }}</span>
+                    <small>Cover unavailable</small>
                 </div>
             </div>
+            <div class="recommendation-card-body catalogue-card-body">
+                <div class="card-topline">
+                    {% if game.personal_recommendation %}
+                        <span class="match-pill">{{ game.personal_recommendation.match_score }} match</span>
+                    {% else %}
+                        <span class="soft-pill">Discover</span>
+                    {% endif %}
+                    <span>{% if game.is_free %}Free{% else %}&pound;{{ game.price }}{% endif %}</span>
+                </div>
 
-            <p class="game-reason">
+                <h2>{{ game.title }}</h2>
+
+                <div class="game-genre-row catalogue-genre-row">
+                    {% for genre in game.genres %}
+                        <span>{{ genre }}</span>
+                    {% empty %}
+                        <span>Unclassified</span>
+                    {% endfor %}
+                </div>
+
+                <div class="game-stat-row catalogue-stat-row">
+                    <div><span>Steam positive</span><strong>{% if game.live_review_summary and game.live_review_summary.positive_percentage is not None %}{{ game.live_review_summary.positive_percentage }}%{% else %}N/A{% endif %}</strong></div>
+                    <div><span>Steam reviews</span><strong>{% if game.live_review_summary %}{{ game.live_review_summary.total_reviews }}{% else %}N/A{% endif %}</strong></div>
+                </div>
+
                 {% if game.personal_recommendation %}
-                    {{ game.personal_recommendation.reason }}
-                {% else %}
-                    Explore this title as part of the broader Steam 2025 catalogue.
+                    <p class="game-reason">{{ game.personal_recommendation.reason }}</p>
                 {% endif %}
-            </p>
 
-            <div class="platform-row">
-                {% if game.supports_windows %}<span>Windows</span>{% endif %}
-                {% if game.supports_mac %}<span>Mac</span>{% endif %}
-                {% if game.supports_linux %}<span>Linux</span>{% endif %}
+                <div class="platform-row catalogue-platform-row">
+                    {% if game.supports_windows %}<span>Windows</span>{% endif %}
+                    {% if game.supports_mac %}<span>Mac</span>{% endif %}
+                    {% if game.supports_linux %}<span>Linux</span>{% endif %}
+                </div>
+                <span class="card-detail-action">Open game details <span aria-hidden="true">&rarr;</span></span>
             </div>
+            </a>
         </article>
-    {% empty %}
-        <article class="empty-state">
-            <h2>No games available</h2>
-            <p>Run the Steam 2025 importer to populate the game catalogue.</p>
-        </article>
-    {% endfor %}
-</section>
+        {% empty %}
+            <article class="empty-state">
+                <h2>No games in this genre</h2>
+                <p>Choose another game type to continue browsing.</p>
+            </article>
+        {% endfor %}
+    </section>
+</div>
+
+{% include "analytics/player/_catalogue_pagination.html" %}
 {% endblock %}

@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Profile Settings{% endblock %}
+{% block body_class %}player-settings-page{% endblock %}
+
+{% block content %}
+<section class="account-settings-shell">
+    <aside class="account-settings-sidebar">
+        <a class="settings-identity" href="{% url 'player_profile' %}">
+            <span class="settings-sidebar-avatar">
+                {% if player.avatar %}<img src="{{ player.avatar.url }}" alt="">{% else %}{{ player.initials }}{% endif %}
+            </span>
+            <span>
+                <strong>{{ player.display_name }}</strong>
+                <small>{{ user.email|default:"Player account" }}</small>
+            </span>
+        </a>
+
+        <p class="settings-nav-label">Account</p>
+        <nav class="settings-side-nav" aria-label="Account settings">
+            <a class="active" href="{% url 'player_settings' %}"><span>01</span>Profile settings</a>
+            <a href="{% url 'player_profile' %}"><span>02</span>View profile</a>
+        </nav>
+
+        <p class="settings-nav-label">Your experience</p>
+        <nav class="settings-side-nav" aria-label="Player pages">
+            <a href="{% url 'player_recommendations' %}"><span>03</span>Recommendations</a>
+            <a href="{% url 'player_games' %}"><span>04</span>Game library</a>
+        </nav>
+
+        <div class="settings-sidebar-note">
+            <span>Member profile</span>
+            <p>Your activity metrics are calculated separately and cannot be edited here.</p>
+        </div>
+    </aside>
+
+    <div class="settings-workspace">
+        <header class="settings-heading">
+            <div>
+                <p class="eyebrow">Personal profile</p>
+                <h1>Profile settings</h1>
+                <p>Control the identity other local community members see with your reviews.</p>
+            </div>
+            <a class="btn ghost" href="{% url 'player_profile' %}">View profile</a>
+        </header>
+
+        <form method="post" enctype="multipart/form-data" class="account-settings-form">
+            {% csrf_token %}
+            {% if profile_form.non_field_errors %}<div class="form-error settings-form-wide">{{ profile_form.non_field_errors }}</div>{% endif %}
+
+            <section class="settings-section avatar-settings-section">
+                <div class="settings-section-copy">
+                    <span>Profile photo</span>
+                    <p>Use a clear square image. It appears in navigation, your profile and local reviews.</p>
+                </div>
+                <div class="avatar-settings-control">
+                    <div class="settings-avatar-preview" id="settings-avatar-preview">
+                        <img id="settings-avatar-image" {% if player.avatar %}src="{{ player.avatar.url }}"{% else %}hidden{% endif %} alt="Avatar preview">
+                        <span id="settings-avatar-fallback" {% if player.avatar %}hidden{% endif %}>{{ player.initials }}</span>
+                    </div>
+                    <div class="avatar-upload-actions">
+                        <label class="settings-upload-button" for="id_avatar">Choose new photo</label>
+                        <span id="settings-file-name">PNG, JPEG or WebP · maximum 2 MB</span>
+                        <div class="settings-native-file">{{ profile_form.avatar }}</div>
+                        {{ profile_form.avatar.errors }}
+                        {% if player.avatar %}
+                            <label class="settings-remove-avatar">{{ profile_form.remove_avatar }} Remove current photo</label>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-section">
+                <div class="settings-section-copy">
+                    <span>Public identity</span>
+                    <p>Your username remains fixed; your display name and introduction are visible in local community areas.</p>
+                </div>
+                <div class="settings-fields-grid">
+                    <label>
+                        <span>Display name</span>
+                        {{ profile_form.display_name }}
+                        {{ profile_form.display_name.errors }}
+                    </label>
+                    <label class="settings-form-wide">
+                        <span>Short introduction</span>
+                        {{ profile_form.bio }}
+                        <small><b id="bio-character-count">{{ profile_form.bio.value|default:""|length }}</b>/240 characters</small>
+                        {{ profile_form.bio.errors }}
+                    </label>
+                </div>
+            </section>
+
+            <section class="settings-section">
+                <div class="settings-section-copy">
+                    <span>Account contact</span>
+                    <p>This email is used for account information and is not displayed with public reviews.</p>
+                </div>
+                <div class="settings-fields-grid">
+                    <label>
+                        <span>Email address</span>
+                        {{ profile_form.email }}
+                        {{ profile_form.email.errors }}
+                    </label>
+                </div>
+            </section>
+
+            <div class="settings-save-bar">
+                <p>Changes take effect across your profile and future review displays.</p>
+                <div>
+                    <a class="btn ghost" href="{% url 'player_profile' %}">Cancel</a>
+                    <button class="btn primary" type="submit">Save changes</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const fileInput = document.getElementById("id_avatar");
+    const removeInput = document.getElementById("id_remove_avatar");
+    const image = document.getElementById("settings-avatar-image");
+    const fallback = document.getElementById("settings-avatar-fallback");
+    const fileName = document.getElementById("settings-file-name");
+    const bio = document.getElementById("id_bio");
+    const bioCount = document.getElementById("bio-character-count");
+    const originalAvatar = image ? image.getAttribute("src") : "";
+    let previewUrl = null;
+
+    if (fileInput) {
+        fileInput.addEventListener("change", () => {
+            const file = fileInput.files[0];
+            if (!file) return;
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = URL.createObjectURL(file);
+            image.src = previewUrl;
+            image.hidden = false;
+            fallback.hidden = true;
+            fileName.textContent = file.name;
+            if (removeInput) removeInput.checked = false;
+        });
+    }
+
+    if (removeInput) {
+        removeInput.addEventListener("change", () => {
+            if (removeInput.checked) {
+                fileInput.value = "";
+                image.hidden = true;
+                fallback.hidden = false;
+                fileName.textContent = "The initials placeholder will be used after saving.";
+            } else if (originalAvatar) {
+                image.src = originalAvatar;
+                image.hidden = false;
+                fallback.hidden = true;
+                fileName.textContent = "PNG, JPEG or WebP · maximum 2 MB";
+            }
+        });
+    }
+
+    if (bio && bioCount) {
+        bio.addEventListener("input", () => { bioCount.textContent = bio.value.length; });
+    }
+})();
+</script>
+{% endblock %}

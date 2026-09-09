@@ -7,28 +7,59 @@
 <section class="page-title player-title">
     <p class="eyebrow">Match list</p>
     <h1>My Recommendations</h1>
-    <p>Games ranked by your genre preferences, review history, and Steam recommendation signals.</p>
+    <p>Content matches from your profile, supplemented by separately timestamped Steam review evidence when available.</p>
+    <a class="recommendation-library-link" href="{% url 'player_library' %}">View saved and dismissed games <span aria-hidden="true">&rarr;</span></a>
 </section>
 
 <section class="recommendation-grid-full">
     {% for recommendation in recommendations %}
-        <article class="recommendation-card large" style="--stagger: {{ forloop.counter0 }}0ms">
-            <div class="card-topline">
-                <span class="match-pill">{{ recommendation.match_score }} match</span>
-                <span>{{ recommendation.game.genres|join:", " }}</span>
-            </div>
-            <h2>{{ recommendation.game.title }}</h2>
-            <p>{{ recommendation.reason }}</p>
-            <div class="mini-specs">
-                <span>{% if recommendation.game.is_free %}Free{% else %}${{ recommendation.game.price }}{% endif %}</span>
-                <span>{{ recommendation.game.average_rating }} rating</span>
-                <span>{{ recommendation.game.recommendations_total }} Steam signals</span>
-            </div>
+        <article class="recommendation-card recommendation-game-card" style="--stagger: {{ forloop.counter0 }}0ms">
+            <a class="recommendation-detail-link" href="{% url 'game_detail' recommendation.game.id %}{% if recommendation.delivery %}?delivery={{ recommendation.delivery.id }}{% endif %}">
+                <div class="recommendation-cover">
+                    {% if recommendation.game.cover_url %}
+                        <img src="{{ recommendation.game.cover_url }}" alt="{{ recommendation.game.title }} cover artwork" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
+                    {% endif %}
+                    <div class="game-cover-fallback" {% if recommendation.game.cover_url %}hidden{% endif %}>
+                        <span>{{ recommendation.game.title|slice:":1"|upper }}</span>
+                        <small>Cover unavailable</small>
+                    </div>
+                </div>
+                <div class="recommendation-card-body">
+                    <div class="card-topline">
+                        <span class="match-pill">{{ recommendation.match_score }} match</span>
+                        <span>{% if recommendation.game.is_free %}Free{% else %}&pound;{{ recommendation.game.price }}{% endif %}</span>
+                    </div>
+                    <h2>{{ recommendation.game.title }}</h2>
+                    <div class="game-genre-row">
+                        {% for genre in recommendation.game.genres %}<span>{{ genre }}</span>{% empty %}<span>Unclassified</span>{% endfor %}
+                    </div>
+                    <div class="game-stat-row">
+                        <div><span>Steam positive</span><strong>{% if recommendation.game.live_review_summary and recommendation.game.live_review_summary.positive_percentage is not None %}{{ recommendation.game.live_review_summary.positive_percentage }}%{% else %}N/A{% endif %}</strong></div>
+                        <div><span>Steam reviews</span><strong>{% if recommendation.game.live_review_summary %}{{ recommendation.game.live_review_summary.total_reviews }}{% else %}N/A{% endif %}</strong></div>
+                    </div>
+                    <p>{{ recommendation.reason }}</p>
+                    <div class="platform-row">
+                        {% if recommendation.game.supports_windows %}<span>Windows</span>{% endif %}
+                        {% if recommendation.game.supports_mac %}<span>Mac</span>{% endif %}
+                        {% if recommendation.game.supports_linux %}<span>Linux</span>{% endif %}
+                    </div>
+                    <span class="card-detail-action">Open game details <span aria-hidden="true">&rarr;</span></span>
+                </div>
+            </a>
+            {% if recommendation.delivery %}
+                <div class="recommendation-feedback" aria-label="Recommendation feedback">
+                    <form method="post" action="{% url 'recommendation_feedback' recommendation.delivery.id %}">
+                        {% csrf_token %}
+                        <button class="{% if recommendation.preference.event_type == 'favourite' %}is-selected{% endif %}" name="event_type" value="favourite" type="submit" {% if recommendation.preference.event_type == 'favourite' %}aria-pressed="true"{% endif %}>{% if recommendation.preference.event_type == 'favourite' %}Saved{% else %}Save{% endif %}</button>
+                        <button class="is-muted" name="event_type" value="dismiss" type="submit">Not interested</button>
+                    </form>
+                </div>
+            {% endif %}
         </article>
     {% empty %}
         <article class="empty-state">
             <h2>No recommendations yet</h2>
-            <p>Run the Steam 2025 importer to generate personalized matches.</p>
+            <p>More local interaction evidence is required before a personal match can be generated.</p>
         </article>
     {% endfor %}
 </section>

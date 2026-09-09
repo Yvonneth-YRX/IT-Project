@@ -10,21 +10,25 @@
         <span></span>
         <span></span>
     </div>
-    <div class="profile-avatar">{{ player.display_name|slice:":1" }}</div>
+    <a class="profile-avatar {% if player.avatar %}has-image{% endif %}" href="{% url 'player_settings' %}" aria-label="Change profile avatar">
+        {% if player.avatar %}<img src="{{ player.avatar.url }}" alt="{{ player.display_name }} avatar">{% else %}{{ player.initials }}{% endif %}
+        <span class="profile-avatar-edit" aria-hidden="true">Edit</span>
+    </a>
     <div class="profile-intro">
         <p class="eyebrow">Player identity</p>
         <h1>{{ player.display_name }}</h1>
-        <p>Your profile is generated from Steam review behaviour, playtime, genre preferences, and recommendation responses.</p>
+        <p>{% if player.bio %}{{ player.bio }}{% else %}Add a short introduction so your profile feels like your own.{% endif %}</p>
         <div class="profile-tags">
             <span>{{ player.get_segment_display }}</span>
             <span>{{ player.review_count }} reviews</span>
             <span>{{ player.genre_diversity }} genres</span>
         </div>
+        <a class="profile-settings-link" href="{% url 'player_settings' %}">Edit profile settings &rarr;</a>
     </div>
     <div class="profile-risk-panel">
-        <span>Churn Risk</span>
+        <span>Activity Status</span>
         <strong>{% if churn_prediction %}{{ churn_prediction.get_risk_level_display }}{% else %}Pending{% endif %}</strong>
-        <p>{% if churn_prediction %}{{ churn_prediction.risk_score }} score from recent playtime and last played signals.{% else %}More review activity is needed.{% endif %}</p>
+        <p>{% if churn_prediction %}Based on recent playtime and the last recorded activity date.{% else %}More activity is needed before a status can be shown.{% endif %}</p>
     </div>
 </section>
 
@@ -35,7 +39,7 @@
     </article>
     <article>
         <span>Total Playtime</span>
-        <strong>{{ player.total_playtime_minutes }} min</strong>
+        <strong>{{ player.total_playtime_hours }} hours</strong>
     </article>
     <article>
         <span>Recent Playtime</span>
@@ -70,7 +74,7 @@
                     <div class="timeline-dot"></div>
                     <div>
                         <strong>No activity yet</strong>
-                        <p>Import review data to build the player timeline.</p>
+                        <p>Review games to start building your activity timeline.</p>
                     </div>
                 </li>
             {% endfor %}

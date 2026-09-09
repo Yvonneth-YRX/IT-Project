@@ -7,50 +7,61 @@
 <section class="player-hero">
     <div class="motion-grid" aria-hidden="true"></div>
     <div class="hero-copy">
+        <a class="player-welcome-identity" href="{% url 'player_profile' %}">
+            {% if player.avatar %}<img src="{{ player.avatar.url }}" alt="{{ player.display_name }} avatar">{% else %}<span>{{ player.initials }}</span>{% endif %}
+            <small>Player profile</small>
+        </a>
         <p class="eyebrow">Personal game radar</p>
         <h1>Welcome back, {{ player.display_name }}</h1>
-        <p class="hero-lede">Your next play session is shaped by your Steam review history, genre taste, and recent activity.</p>
+        <p class="hero-lede">Your game radar combines your reviews, profile activity and preferred genres to surface the next world worth exploring.</p>
         <div class="hero-actions">
             <a class="btn primary" href="{% url 'player_recommendations' %}">Explore Matches</a>
             <a class="btn ghost" href="{% url 'player_profile' %}">View Profile</a>
         </div>
     </div>
-    <div class="hero-status-panel">
-        <div class="status-ring">
-            <span>{{ player.positive_rate|floatformat:0 }}%</span>
-            <small>Positive</small>
+    <div class="player-quest-board">
+        <div class="quest-board-heading"><span>Next worlds</span><small>{{ recommendations|length }} matches ready</small></div>
+        <div class="quest-cover-stack">
+            {% for recommendation in recommendations|slice:':3' %}
+                <a class="quest-cover quest-cover-{{ forloop.counter }}" href="{% url 'game_detail' recommendation.game.id %}" aria-label="Open {{ recommendation.game.title }}">
+                    {% if recommendation.game.cover_url %}<img src="{{ recommendation.game.cover_url }}" alt="" loading="eager">{% else %}<span>{{ recommendation.game.title|slice:':1' }}</span>{% endif %}
+                    <b>{{ recommendation.game.title }}</b>
+                </a>
+            {% empty %}<div class="quest-empty">Review games to activate your recommendation deck.</div>{% endfor %}
         </div>
-        <div class="status-list">
-            <div>
-                <span>Segment</span>
-                <strong>{{ player.get_segment_display }}</strong>
-            </div>
-            <div>
-                <span>Reviews</span>
-                <strong>{{ player.review_count }}</strong>
-            </div>
-            <div>
-                <span>Recent Playtime</span>
-                <strong>{{ player.recent_playtime_minutes }} min</strong>
-            </div>
+        <div class="quest-board-stats">
+            <span><b>{{ player.positive_rate|floatformat:0 }}%</b> positive</span>
+            <span><b>{{ player.review_count }}</b> reviews</span>
+            <span><b>{{ player.total_playtime_hours }}h</b> playtime</span>
         </div>
     </div>
 </section>
 
+{% if not player.onboarding_completed_at or onboarding_review_count < 5 %}
+<section class="player-setup-callout">
+    <div>
+        <p class="eyebrow">Improve your matches</p>
+        <h2>Complete your discovery profile</h2>
+        <p>Select your genres and review five familiar games. Current progress: {{ onboarding_review_count }}/5 reviews.</p>
+    </div>
+    <a class="btn primary" href="{% url 'player_onboarding' %}">Continue setup</a>
+</section>
+{% endif %}
+
 <section class="player-pulse-grid">
     <article class="pulse-card accent-green">
         <span>Genre Signal</span>
-        <strong>{{ player.preferred_genres|join:", " }}</strong>
-        <p>Built from the games you reviewed positively.</p>
+        <strong>{% if player.preferred_genres %}{{ player.preferred_genres|join:", " }}{% else %}{{ player.declared_genres|join:", " }}{% endif %}</strong>
+        <p>{% if player.preferred_genres %}Inferred from games you reviewed positively.{% else %}Declared during discovery setup.{% endif %}</p>
     </article>
     <article class="pulse-card accent-coral">
-        <span>Risk Watch</span>
+        <span>Activity Status</span>
         <strong>{% if churn_prediction %}{{ churn_prediction.get_risk_level_display }}{% else %}Pending{% endif %}</strong>
         <p>{% if churn_prediction %}{{ churn_prediction.risk_score }} risk score from recent playtime and last played date.{% else %}More activity data is needed.{% endif %}</p>
     </article>
     <article class="pulse-card accent-gold">
         <span>Play Depth</span>
-        <strong>{{ player.total_playtime_minutes }} min</strong>
+        <strong>{{ player.total_playtime_hours }} hours</strong>
         <p>{{ player.genre_diversity }} genre clusters detected in your profile.</p>
     </article>
 </section>
@@ -63,18 +74,19 @@
     <div class="recommendation-showcase">
         {% for recommendation in recommendations %}
             <article class="recommendation-card" style="--stagger: {{ forloop.counter0 }}0ms">
+                <a class="recommendation-home-cover" href="{% url 'game_detail' recommendation.game.id %}">{% if recommendation.game.cover_url %}<img src="{{ recommendation.game.cover_url }}" alt="{{ recommendation.game.title }} cover" loading="lazy">{% endif %}</a>
                 <div class="card-topline">
                     <span class="match-pill">{{ recommendation.match_score }} match</span>
                     <span>{{ recommendation.game.genres|join:", " }}</span>
                 </div>
                 <h3>{{ recommendation.game.title }}</h3>
                 <p>{{ recommendation.reason }}</p>
-                <a href="{% url 'player_recommendations' %}">Open recommendation</a>
+                <a class="recommendation-home-link" href="{% url 'game_detail' recommendation.game.id %}">Open game details &rarr;</a>
             </article>
         {% empty %}
             <article class="empty-state">
                 <h3>No matches yet</h3>
-                <p>Import review data or generate recommendations to unlock this area.</p>
+                <p>Review a few games to build your first personalised matches.</p>
             </article>
         {% endfor %}
     </div>
@@ -94,7 +106,7 @@
         {% empty %}
             <article>
                 <strong>No trend data</strong>
-                <span>Run the Steam 2025 importer first.</span>
+                <span>Synchronise the Steam catalogue to populate this view.</span>
             </article>
         {% endfor %}
     </div>

@@ -1,3 +1,5 @@
+"""ASGI entry point for asynchronous-compatible deployments."""
+
 import os
 
 from django.core.asgi import get_asgi_application

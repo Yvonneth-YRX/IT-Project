@@ -1,62 +1,157 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
-{% block title %}Churn Dashboard{% endblock %}
+{% block title %}Inactivity Research{% endblock %}
 {% block body_class %}admin-churn-page{% endblock %}
 
 {% block content %}
 <section class="admin-page-heading">
     <div>
-        <h1>Churn Dashboard</h1>
-        <p>Risk is visualized as a proxy indicator using recent playtime and last played signals.</p>
+        <h1>Inactivity Research</h1>
+        <p>Activity, review sentiment and recommendation behaviour for the current system cohort.</p>
     </div>
-    <span class="admin-update-chip">Reference {{ reference_at|date:"Y-m-d" }}</span>
+    <span class="admin-update-chip">Updated {% now "j M Y, H:i" %}</span>
+</section>
+
+<section class="inactivity-source-note">
+    <span>System users</span><p>Account activity recorded inside this application.</p>
+    <span>Steam aggregate</span><p>Game-level public reception; it does not identify individual users.</p>
+</section>
+
+<section class="lovable-kpi-grid inactivity-kpi-grid">
+    <article class="lovable-kpi-card"><div><span>System Users</span><strong>{{ system_profile_count }}</strong><small>Profiles included in this view</small></div></article>
+    <article class="lovable-kpi-card"><div><span>Active in 7 Days</span><strong>{{ active_system_users }}</strong><small>Recent activity recorded</small></div></article>
+    <article class="lovable-kpi-card {% if attention_system_users %}danger-kpi{% endif %}"><div><span>15+ Days Inactive</span><strong>{{ attention_system_users }}</strong><small>Users to review first</small></div></article>
+    <article class="lovable-kpi-card"><div><span>Median Inactivity</span><strong>{% if median_inactivity_days is not None %}{{ median_inactivity_days }}d{% else %}N/A{% endif %}</strong><small>Among profiles with a date</small></div></article>
+    <article class="lovable-kpi-card"><div><span>30-Day Actions</span><strong>{{ recent_system_event_count }}</strong><small>Recommendation interactions</small></div></article>
+    <article class="lovable-kpi-card"><div><span>Positive Share</span><strong>{{ system_positive_rate }}%</strong><small>Decisive system-user reviews</small></div></article>
 </section>
 
 <section class="lovable-dashboard-grid churn-dashboard-grid">
     <article class="chart-panel lovable-panel">
-        <div class="lovable-panel-title">
-            <div>
-                <h2>Risk Split</h2>
-                <p>{{ total_predictions }} model predictions</p>
-            </div>
+        <div class="lovable-panel-title"><div><h2>System User Activity Status</h2><p>Operational thresholds based on days since last activity</p></div></div>
+        <div class="inactivity-bucket-list">
+            {% for row in inactivity_buckets %}
+                <div class="inactivity-bucket-row status-{{ row.key }}"><div><strong>{{ row.label }}</strong><small>{{ row.description }}</small></div><div class="bar-track"><span style="width: {{ row.percent }}%"></span></div><b>{{ row.total }}</b></div>
+            {% endfor %}
         </div>
-        <div class="risk-ring-layout compact-risk-ring">
-            <div class="risk-ring"></div>
-            <div class="risk-ring-legend">
-                {% for row in risk_distribution %}
-                    <span class="risk-legend-item risk-{{ row.risk_level }}">{{ row.risk_level|title }} <b>{{ row.percent }}%</b></span>
-                    <small>{{ row.total }} players &middot; avg {{ row.average_score|floatformat:1 }}</small>
-                {% empty %}
-                    <span>No churn data</span>
+    </article>
+
+    <article class="chart-panel lovable-panel">
+        <div class="lovable-panel-title"><div><h2>Recent Interaction Mix</h2><p>{{ recent_system_event_count }} actions recorded in the last 30 days</p></div></div>
+        <div class="horizontal-chart-list">
+            {% for row in recent_event_rows %}<div class="horizontal-chart-row"><span>{{ row.event_type|title }}</span><div class="bar-track"><span style="width: {{ row.percent }}%"></span></div><strong>{{ row.total }}</strong></div>{% empty %}<p>No recommendation interactions were recorded in this period.</p>{% endfor %}
+        </div>
+    </article>
+
+    <article class="chart-panel lovable-panel panel-full">
+        <div class="lovable-panel-title"><div><h2>Daily Recommendation Activity</h2><p>System-user recommendation interactions over the latest 30 days</p></div></div>
+        <div class="vertical-bar-chart inactivity-timeline" aria-label="Daily recommendation interactions">
+            {% for row in daily_event_rows %}
+                <div class="vertical-bar-item" title="{{ row.label }}: {{ row.total }} interactions">
+                    <b>{{ row.total }}</b>
+                    <span style="height: {{ row.bar_width }}%"></span>
+                    <strong>{% if row.show_label %}{{ row.day|date:"d M" }}{% endif %}</strong>
+                </div>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="chart-panel lovable-panel">
+        <div class="lovable-panel-title"><div><h2>System Review Sentiment</h2><p>Share of reviews recorded through this application</p></div></div>
+        <div class="distribution-donut-layout">
+            <div class="distribution-donut sentiment-donut" style="--first-stop: {{ review_sentiment_donut.recommended_percent }}; --second-stop: {{ review_sentiment_donut.neutral_end_percent }};" role="img" aria-label="{{ review_sentiment_donut.total }} system reviews split by recommendation sentiment">
+                <div><strong>{{ review_sentiment_donut.total }}</strong><span>reviews</span></div>
+            </div>
+            <div class="distribution-legend">
+                {% for row in review_sentiment_rows %}
+                <div class="distribution-legend-row sentiment-{{ row.key }}"><i></i><span>{{ row.label }}</span><strong>{{ row.percent }}%</strong><small>{{ row.total }}</small></div>
                 {% endfor %}
             </div>
         </div>
     </article>
 
-    <article class="chart-panel lovable-panel panel-wide">
-        <div class="lovable-panel-title">
-            <div>
-                <h2>High Risk Players</h2>
-                <p>Priority queue for retention actions</p>
-            </div>
-        </div>
-        <div class="risk-card-grid lovable-risk-grid">
-            {% for prediction in high_risk_players %}
-                <a class="risk-player-card lovable-risk-card" href="{% url 'admin_player_detail' prediction.player.id %}">
-                    <div class="card-topline">
-                        <span class="risk-badge risk-{{ prediction.risk_level }}">{{ prediction.get_risk_level_display }}</span>
-                        <span>{{ prediction.risk_score|floatformat:0 }}</span>
+    <article class="chart-panel lovable-panel panel-full">
+        <div class="lovable-panel-title"><div><h2>Users Requiring Review</h2><p>Ordered by inactivity duration; open a profile to inspect supporting activity</p></div></div>
+        <div class="comparison-table-wrap"><table class="comparison-table inactivity-user-table">
+            <thead><tr><th>User</th><th>Status</th><th>Inactive</th><th>Reviews</th><th>Positive share</th><th>Recommendation events</th></tr></thead>
+            <tbody>{% for player in system_profiles %}<tr>
+                <td><a href="{% url 'admin_player_detail' player.id %}">{{ player.display_name }}</a></td>
+                <td><span class="inactivity-status status-{{ player.inactivity_status }}">{{ player.inactivity_status|title }}</span></td>
+                <td>{% if player.inactivity_days is not None %}{{ player.inactivity_days }} days{% else %}Unknown{% endif %}</td>
+                <td>{{ player.review_count }}</td><td>{{ player.positive_rate|floatformat:1 }}%</td><td>{{ player.event_count }}</td>
+            </tr>{% empty %}<tr><td colspan="6">No system-user profiles are available.</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </article>
+
+    <article class="chart-panel lovable-panel panel-full prediction-panel">
+        <div class="lovable-panel-title"><div><h2>Future inactivity experiment</h2><p>{% if latest_prediction_run %}Synthetic 30-day outcome prediction, shown as an experimental risk signal rather than a real-user churn decision.{% else %}No synthetic prediction result is available yet.{% endif %}</p></div></div>
+        {% if latest_prediction_run %}
+        <div class="prediction-chart-grid">
+            <section class="prediction-chart-card"><h3>Risk distribution</h3><p>All profiles in the latest held-out window</p>
+                <div class="distribution-donut-layout">
+                    <div class="distribution-donut risk-donut" style="--first-stop: {{ risk_donut.high_percent }}; --second-stop: {{ risk_donut.medium_end_percent }};" role="img" aria-label="{{ risk_donut.total }} predictions split by risk level">
+                        <div><strong>{{ risk_donut.total }}</strong><span>profiles</span></div>
                     </div>
-                    <h3>{{ prediction.player.display_name }}</h3>
-                    <p>{{ prediction.player.get_segment_display }} &middot; {{ prediction.player.review_count }} reviews</p>
-                    <div class="bar-track danger"><span style="width: {{ prediction.risk_score }}%"></span></div>
-                    <small>{{ prediction.explanation|join:" "|truncatechars:120 }}</small>
-                </a>
-            {% empty %}
-                <article class="empty-state"><h2>No high-risk players</h2><p>The current import has no high-risk predictions.</p></article>
-            {% endfor %}
+                    <div class="distribution-legend">
+                        {% for row in prediction_risk_rows %}
+                        <div class="distribution-legend-row risk-{{ row.key }}"><i></i><span>{{ row.label }}</span><strong>{{ row.percent }}%</strong><small>{{ row.total }}</small></div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+            <section class="prediction-chart-card"><h3>Held-out model quality</h3><p>Scores from the latest time-based test window</p><div class="horizontal-chart-list">
+                {% for row in prediction_metric_rows %}<div class="horizontal-chart-row"><span>{{ row.label }}</span><div class="bar-track"><span style="width: {{ row.percent }}%"></span></div><strong>{{ row.percent }}%</strong></div>{% endfor %}
+            </div></section>
+            <section class="prediction-chart-card model-comparison-card"><h3>Model comparison</h3><p>F1 at a shared 0.50 threshold and ROC-AUC on the held-out time window</p>
+                <div class="model-metric-legend"><span><i class="f1-swatch"></i>F1 @ 0.50</span><span><i class="auc-swatch"></i>ROC-AUC</span></div>
+                <div class="model-comparison-list">
+                    {% for row in prediction_model_rows %}
+                    <div class="model-comparison-row">
+                        <strong class="model-name">{{ row.label }}</strong>
+                        <div class="dual-metric-bars">
+                            <div><span class="metric-label">F1</span><div class="bar-track f1-track"><span style="width: {{ row.f1 }}%"></span></div><b>{{ row.f1 }}%</b></div>
+                            <div><span class="metric-label">AUC</span>{% if row.has_auc %}<div class="bar-track auc-track"><span style="width: {{ row.auc }}%"></span></div><b>{{ row.auc }}%</b>{% else %}<div class="metric-not-applicable">N/A</div><b>N/A</b>{% endif %}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
         </div>
+        <div class="prediction-chart-grid">
+            <section class="prediction-chart-card">
+                <h3>Confusion matrix</h3>
+                <p>Actual outcome by predicted outcome</p>
+                <div class="confusion-matrix" role="table" aria-label="Inactivity prediction confusion matrix">
+                    <span class="matrix-corner">Actual / predicted</span><span class="matrix-header">Inactive</span><span class="matrix-header">Active</span>
+                    <span class="matrix-row-label">Inactive</span>
+                    <div class="matrix-cell matrix-correct"><small>Correctly flagged</small><strong>{{ prediction_confusion_cells.true_positive }}</strong><em>True positive</em></div>
+                    <div class="matrix-cell matrix-missed"><small>Missed inactivity</small><strong>{{ prediction_confusion_cells.false_negative }}</strong><em>False negative</em></div>
+                    <span class="matrix-row-label">Active</span>
+                    <div class="matrix-cell matrix-false-alarm"><small>False alarm</small><strong>{{ prediction_confusion_cells.false_positive }}</strong><em>False positive</em></div>
+                    <div class="matrix-cell matrix-correct"><small>Correctly active</small><strong>{{ prediction_confusion_cells.true_negative }}</strong><em>True negative</em></div>
+                </div>
+            </section>
+            <section class="prediction-chart-card">
+                <h3>Calibration</h3>
+                <div class="horizontal-chart-list">
+                    {% for row in prediction_calibration_rows %}
+                    <div class="horizontal-chart-row"><span>Predicted {{ row.predicted_percent|floatformat:1 }}%</span><div class="bar-track"><span style="width: {{ row.observed_percent }}%"></span></div><strong>Observed {{ row.observed_percent|floatformat:1 }}%</strong></div>
+                    {% empty %}
+                    <p>No calibration bins were returned by this experiment.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+        <div class="comparison-table-wrap"><table class="comparison-table inactivity-user-table"><caption>20 highest-risk profiles</caption>
+            <thead><tr><th>User</th><th>Risk</th><th>Predicted probability</th></tr></thead>
+            <tbody>{% for prediction in prediction_rows %}<tr>
+                <td><a href="{% url 'admin_player_detail' prediction.player.id %}">{{ prediction.player.display_name }}</a></td>
+                <td><span class="inactivity-status status-{{ prediction.risk_level }}">{{ prediction.risk_level|title }}</span></td>
+                <td>{{ prediction.probability_percent|floatformat:1 }}%</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+        {% endif %}
     </article>
 </section>
-{% endblock %}
 
+{% endblock %}

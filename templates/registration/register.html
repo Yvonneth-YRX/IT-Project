@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Create player account{% endblock %}
+{% block body_class %}login-page{% endblock %}
+
+{% block content %}
+<section class="login-stage">
+    <div class="motion-grid" aria-hidden="true"></div>
+    <div class="login-copy">
+        <p class="eyebrow">PLAYER ACCESS</p>
+        <h1>Create your account</h1>
+        <p>Register as a player to review games, build a preference profile and receive explainable matches.</p>
+        <p>Analyst and administrator permissions are assigned separately and cannot be requested here.</p>
+    </div>
+    <form class="form-panel login-panel" method="post" novalidate>
+        {% csrf_token %}
+        <h2>Player registration</h2>
+        {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+            <div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+        {% endfor %}
+        <button class="btn primary" type="submit">Create account</button>
+        <p>Already registered? <a href="{% url 'login' %}">Sign in</a></p>
+    </form>
+</section>
+{% endblock %}

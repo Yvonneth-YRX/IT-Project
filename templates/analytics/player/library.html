@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}My Library{% endblock %}
+{% block body_class %}player-library-page{% endblock %}
+
+{% block content %}
+<section class="page-title player-title library-title">
+    <p class="eyebrow">Your choices</p>
+    <h1>My Library</h1>
+    <p>Return to games you saved, or review titles you previously marked as not interested.</p>
+</section>
+
+<nav class="library-tabs" aria-label="Library views">
+    <a class="{% if selected_status == 'saved' %}is-active{% endif %}" href="{% url 'player_library' %}?status=saved">
+        <span>Saved games</span>
+        <strong>{{ saved_count }}</strong>
+    </a>
+    <a class="{% if selected_status == 'dismissed' %}is-active{% endif %}" href="{% url 'player_library' %}?status=dismissed">
+        <span>Not interested</span>
+        <strong>{{ dismissed_count }}</strong>
+    </a>
+</nav>
+
+<section class="library-grid">
+    {% for item in items %}
+        <article class="library-game-card">
+            <a class="library-game-link" href="{% url 'game_detail' item.game.id %}{% if item.delivery_id %}?delivery={{ item.delivery_id }}{% endif %}">
+                <div class="library-cover">
+                    {% if item.game.cover_url %}
+                        <img src="{{ item.game.cover_url }}" alt="{{ item.game.title }} cover artwork" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
+                    {% endif %}
+                    <div class="game-cover-fallback" {% if item.game.cover_url %}hidden{% endif %}>
+                        <span>{{ item.game.title|slice:":1"|upper }}</span>
+                        <small>Cover unavailable</small>
+                    </div>
+                </div>
+                <div class="library-card-body">
+                    <div class="card-topline">
+                        <span>{% if selected_status == 'saved' %}Saved{% else %}Not interested{% endif %}</span>
+                        <span>{{ item.occurred_at|date:"j M Y" }}</span>
+                    </div>
+                    <h2>{{ item.game.title }}</h2>
+                    <div class="game-genre-row">
+                        {% for genre in item.game.genres|slice:":4" %}<span>{{ genre }}</span>{% empty %}<span>Unclassified</span>{% endfor %}
+                    </div>
+                    <div class="library-steam-summary">
+                        <span>Steam positive</span>
+                        <strong>{% if item.game.live_review_summary and item.game.live_review_summary.positive_percentage is not None %}{{ item.game.live_review_summary.positive_percentage }}%{% else %}N/A{% endif %}</strong>
+                    </div>
+                    <span class="card-detail-action">Open game details <span aria-hidden="true">&rarr;</span></span>
+                </div>
+            </a>
+            {% if item.delivery_id %}
+                <form class="library-preference-form" method="post" action="{% url 'recommendation_feedback' item.delivery_id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="return_to" value="library">
+                    {% if selected_status == 'saved' %}
+                        <button class="is-muted" name="event_type" value="dismiss" type="submit">Move to not interested</button>
+                    {% else %}
+                        <button name="event_type" value="favourite" type="submit">Save this game</button>
+                    {% endif %}
+                </form>
+            {% endif %}
+        </article>
+    {% empty %}
+        <article class="library-empty-state">
+            {% if selected_status == 'saved' %}
+                <h2>No saved games yet</h2>
+                <p>Use Save on the recommendations page to build a shortlist here.</p>
+                <a class="btn primary" href="{% url 'player_recommendations' %}">Browse recommendations</a>
+            {% else %}
+                <h2>No dismissed games</h2>
+                <p>Games marked Not interested will appear here and stop appearing in your recommendation list.</p>
+            {% endif %}
+        </article>
+    {% endfor %}
+</section>
+
+{% if page_obj.paginator.num_pages > 1 %}
+    <nav class="catalogue-pagination library-pagination" aria-label="Library pages">
+        <div class="catalogue-pagination-summary">
+            <span>Library directory</span>
+            <strong>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</strong>
+        </div>
+        <div class="catalogue-page-links">
+            {% if page_obj.has_previous %}<a href="?status={{ selected_status }}&page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+            {% for page_number in page_numbers %}
+                {% if page_number == page_obj.paginator.ELLIPSIS %}
+                    <span class="catalogue-page-gap">{{ page_number }}</span>
+                {% elif page_number == page_obj.number %}
+                    <span class="is-current">{{ page_number }}</span>
+                {% else %}
+                    <a href="?status={{ selected_status }}&page={{ page_number }}">{{ page_number }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if page_obj.has_next %}<a href="?status={{ selected_status }}&page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+        </div>
+    </nav>
+{% endif %}
+{% endblock %}

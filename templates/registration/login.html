@@ -13,9 +13,30 @@
     </div>
     <form method="post" class="form-panel login-panel">
         {% csrf_token %}
-        <h2>Login</h2>
-        {{ form.as_p }}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <h2>Sign in</h2>
+        {% if form.non_field_errors %}
+            <div class="form-error" role="alert">
+                We could not sign you in. Check your credentials and try again.
+            </div>
+        {% endif %}
+        <div class="form-field">
+            <label for="{{ form.username.id_for_label }}">Username</label>
+            {{ form.username }}
+            {{ form.username.errors }}
+        </div>
+        <div class="form-field">
+            <label for="{{ form.password.id_for_label }}">Password</label>
+            {{ form.password }}
+            {{ form.password.errors }}
+        </div>
         <button type="submit">Enter Platform</button>
+        <p><a href="{% url 'password_reset' %}">Forgot your password?</a></p>
+        <p>New player? <a href="{% url 'register' %}">Create an account</a></p>
+        <p class="login-assurance">
+            Protected analytics remain hidden until authentication and role
+            checks succeed.
+        </p>
     </form>
 </section>
 {% endblock %}

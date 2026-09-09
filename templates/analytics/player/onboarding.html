@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Set up your game radar{% endblock %}
+{% block body_class %}player-onboarding-page{% endblock %}
+
+{% block content %}
+<section class="onboarding-hero">
+    <div>
+        <p class="eyebrow">Discovery setup</p>
+        <h1>Tell us what you actually enjoy</h1>
+        <p>Choose at least three genres. These declared preferences remain separate from preferences inferred later from your activity.</p>
+    </div>
+    <div class="onboarding-progress">
+        <span>Profile evidence</span>
+        <strong>{{ review_count }} / {{ review_target }} reviews</strong>
+        <div class="bar-track"><i style="width:{{ review_progress }}%"></i></div>
+        <small>Five reviews give the system a more useful first-party starting point.</small>
+    </div>
+</section>
+
+<section class="onboarding-panel">
+    <form method="post">
+        {% csrf_token %}
+        <h2>Select your genres</h2>
+        {{ form.non_field_errors }}
+        {{ form.genres.errors }}
+        <div class="onboarding-genre-grid">{{ form.genres }}</div>
+        <button class="btn primary" type="submit">Save and explore games</button>
+    </form>
+</section>
+
+<section class="onboarding-starters">
+    <div class="section-heading"><p class="eyebrow">Build stronger matches</p><h2>Rate games you recognise</h2></div>
+    <div class="onboarding-game-grid">
+        {% for game in starter_games %}
+        <a href="{% url 'game_detail' game.id %}">
+            {% if game.cover_url %}<img src="{{ game.cover_url }}" alt="" loading="lazy">{% endif %}
+            <span>{{ game.title }}</span>
+        </a>
+        {% empty %}<p>No synchronised games are available.</p>{% endfor %}
+    </div>
+</section>
+{% endblock %}

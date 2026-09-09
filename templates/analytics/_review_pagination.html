@@ -1,0 +1,31 @@
+{% if review_paginator.num_pages > 1 %}
+<nav class="catalogue-pagination review-pagination" aria-label="Player review pages">
+    <div class="catalogue-pagination-summary">
+        <span>Community reviews</span>
+        <strong>Page {{ review_page.number }} of {{ review_paginator.num_pages }}</strong>
+    </div>
+    <div class="catalogue-page-links">
+        {% if review_page.has_previous %}
+            <a href="?review_page=1#player-reviews" aria-label="First review page">First</a>
+            <a href="?review_page={{ review_page.previous_page_number }}#player-reviews" aria-label="Previous review page">Previous</a>
+        {% else %}
+            <span class="is-disabled">First</span><span class="is-disabled">Previous</span>
+        {% endif %}
+        {% for page_number in review_page_numbers %}
+            {% if page_number == review_paginator.ELLIPSIS %}
+                <span class="catalogue-page-gap">{{ page_number }}</span>
+            {% elif page_number == review_page.number %}
+                <span class="is-current" aria-current="page">{{ page_number }}</span>
+            {% else %}
+                <a href="?review_page={{ page_number }}#player-reviews" aria-label="Review page {{ page_number }}">{{ page_number }}</a>
+            {% endif %}
+        {% endfor %}
+        {% if review_page.has_next %}
+            <a href="?review_page={{ review_page.next_page_number }}#player-reviews" aria-label="Next review page">Next</a>
+            <a href="?review_page={{ review_paginator.num_pages }}#player-reviews" aria-label="Last review page">Last</a>
+        {% else %}
+            <span class="is-disabled">Next</span><span class="is-disabled">Last</span>
+        {% endif %}
+    </div>
+</nav>
+{% endif %}

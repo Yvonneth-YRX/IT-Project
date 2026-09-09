@@ -1,135 +1,85 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
-{% block title %}Admin Overview{% endblock %}
+{% block title %}Market Overview{% endblock %}
 {% block body_class %}admin-dashboard-page{% endblock %}
 
 {% block content %}
 <section class="admin-page-heading">
     <div>
-        <h1>Analytics Overview</h1>
-        <p>Real-time view of player engagement, retention and recommendation health.</p>
+        <span class="section-kicker">Market command centre</span>
+        <h1>Steam Market Overview</h1>
+        <p>Steam-wide review aggregates and activity from users of this system are reported separately.</p>
     </div>
-    <span class="admin-update-chip">Updated just now &middot; 30-day window</span>
+    <span class="admin-update-chip">Latest Steam fetch: {% if latest_steam_review_at %}{{ latest_steam_review_at|date:"j M Y, H:i" }}{% else %}Not collected{% endif %}</span>
 </section>
 
-<section class="lovable-kpi-grid">
-    <article class="lovable-kpi-card">
-        <div>
-            <span>Total Players</span>
-            <strong>{{ total_players }}</strong>
-            <small>+{{ active_rate }}% active in 30d</small>
-        </div>
-        <i>PL</i>
+<nav class="dashboard-command-bar" aria-label="Dashboard sections">
+    <div><a class="active" href="#steam-market">Steam market</a><a href="#system-users">System users</a><a href="{% url 'evidence_quality' %}">Data quality</a></div>
+    <span><b class="status-pulse {% if not latest_steam_review_at %}is-offline{% elif stale_steam_games %}is-warning{% endif %}"></b>{% if not latest_steam_review_at %}Steam cache not collected{% elif stale_steam_games %}Refresh recommended{% else %}Steam cache current{% endif %}</span>
+</nav>
+
+<section class="dashboard-signal-row" aria-label="Current market readout">
+    <article class="primary-signal">
+        <span>Current reception leader</span>
+        {% with leader=top_current_games.0 %}{% if leader %}<strong>{{ leader.game.title }}</strong><p>{{ leader.positive_percentage }}% positive across {{ leader.total_reviews }} Steam reviews</p><a href="{% url 'game_detail' leader.game.id %}">Open game evidence &rarr;</a>{% else %}<strong>No current result</strong><p>Steam review summaries have not been collected.</p>{% endif %}{% endwith %}
     </article>
-    <article class="lovable-kpi-card">
-        <div>
-            <span>Total Games</span>
-            <strong>{{ total_games }}</strong>
-            <small>Imported catalogue</small>
-        </div>
-        <i>GM</i>
-    </article>
-    <article class="lovable-kpi-card">
-        <div>
-            <span>Active Players</span>
-            <strong>{{ active_players }}</strong>
-            <small>{{ active_rate }}% active rate</small>
-        </div>
-        <i>AC</i>
-    </article>
-    <article class="lovable-kpi-card">
-        <div>
-            <span>Avg Playtime</span>
-            <strong>{{ avg_playtime_hours }}h</strong>
-            <small>Per imported player</small>
-        </div>
-        <i>PT</i>
-    </article>
-    <article class="lovable-kpi-card danger-kpi">
-        <div>
-            <span>High Churn Risk</span>
-            <strong>{{ high_risk_rate }}%</strong>
-            <small>{{ high_risk_players }} players</small>
-        </div>
-        <i>CH</i>
-    </article>
-    <article class="lovable-kpi-card">
-        <div>
-            <span>Top Genre</span>
-            <strong>{{ top_genre }}</strong>
-            <small>Highest recent signal</small>
-        </div>
-        <i>GN</i>
-    </article>
+    <article><span>Coverage position</span><strong>{{ rating_coverage }}%</strong><p>{{ rated_games }} of {{ total_games }} catalogue games have review evidence.</p></article>
+    <article><span>Data watch</span><strong>{{ stale_steam_games }}</strong><p>summaries are older than 48 hours and should be refreshed.</p></article>
+</section>
+
+<section class="lovable-kpi-grid dashboard-kpi-grid" id="steam-market">
+    <article class="lovable-kpi-card"><div><span>Steam Coverage</span><strong>{{ rating_coverage }}%</strong><small>{{ rated_games }} of {{ total_games }} catalogue games</small><div class="kpi-progress" aria-label="{{ rating_coverage }} percent Steam coverage"><i style="width: {{ rating_coverage }}%"></i></div></div></article>
+    <article class="lovable-kpi-card"><div><span>Reviews Represented</span><strong>{{ steam_review_total }}</strong><small>Positive and negative Steam recommendations</small></div></article>
+    <article class="lovable-kpi-card"><div><span>Weighted Positive Share</span><strong>{{ steam_positive_rate }}%</strong><small>Only across currently synchronised games</small><div class="kpi-progress cyan" aria-label="{{ steam_positive_rate }} percent positive"><i style="width: {{ steam_positive_rate }}%"></i></div></div></article>
+    <article class="lovable-kpi-card"><div><span>Stale Summaries</span><strong>{{ stale_steam_games }}</strong><small>More than 48 hours old</small></div></article>
+    <article class="lovable-kpi-card"><div><span>Zero-review Games</span><strong>{{ zero_review_games }}</strong><small>Valid Steam responses without review evidence</small></div></article>
+    <article class="lovable-kpi-card"><div><span>Catalogue Size</span><strong>{{ total_games }}</strong><small>Stable metadata retained for discovery</small></div></article>
 </section>
 
 <section class="lovable-dashboard-grid">
     <article class="chart-panel lovable-panel panel-wide">
-        <div class="lovable-panel-title">
-            <div>
-                <h2>Player Activity Trend</h2>
-                <p>Sessions and active players &middot; last 30 days</p>
-            </div>
-            <div class="chart-legend"><span class="cyan-dot"></span> Sessions <span class="green-dot"></span> Players</div>
-        </div>
-        <div class="activity-chart">
-            {% for row in activity_chart %}
-                <div class="activity-day" title="{{ row.day }} &middot; {{ row.sessions }} sessions &middot; {{ row.players }} players">
-                    <span class="player-line" style="height: {{ row.player_height }}%"></span>
-                    <span class="session-line" style="height: {{ row.session_height }}%"></span>
-                </div>
-            {% empty %}
-                <p>No activity data available.</p>
-            {% endfor %}
-        </div>
+        <div class="lovable-panel-title"><div><h2>Strongest Current Reception</h2><p>Confidence-adjusted ranking; sample size remains visible</p></div></div>
+        <div class="comparison-table-wrap"><table class="comparison-table"><thead><tr><th>Game</th><th>Steam positive</th><th>Reviews</th><th>Fetched</th></tr></thead><tbody>
+            {% for item in top_current_games %}<tr><td><a class="dashboard-table-link" href="{% url 'game_detail' item.game.id %}">{{ item.game.title }}</a></td><td>{{ item.positive_percentage }}%</td><td>{{ item.total_reviews }}</td><td>{{ item.fetched_at|date:"j M, H:i" }}</td></tr>{% empty %}<tr><td colspan="4">No current Steam evidence has been collected.</td></tr>{% endfor %}
+        </tbody></table></div>
     </article>
 
     <article class="chart-panel lovable-panel">
-        <div class="lovable-panel-title">
-            <div>
-                <h2>Popular Genres</h2>
-                <p>Player count by genre signal</p>
-            </div>
-        </div>
+        <div class="lovable-panel-title"><div><h2>Genre Evidence</h2><p>Weighted positive share and coverage within each retained genre</p></div></div>
         <div class="horizontal-chart-list">
-            {% for row in genre_chart|slice:":6" %}
-                <div class="horizontal-chart-row">
-                    <span>{{ row.genre }}</span>
-                    <div class="bar-track"><span style="width: {{ row.bar_width }}%"></span></div>
-                    <strong>{{ row.popularity|floatformat:0 }}</strong>
-                </div>
-            {% empty %}
-                <p>No genre trend data.</p>
-            {% endfor %}
+            {% for row in steam_genre_rows %}<div class="horizontal-chart-row" title="{{ row.games }} synced games · {{ row.reviews }} reviews · {{ row.coverage }}% genre coverage"><span>{{ row.genre }} · {{ row.positive_rate }}%</span><div class="bar-track"><span style="width: {{ row.bar_width }}%"></span></div><strong>{{ row.reviews }}</strong></div>{% empty %}<p>No genre-level Steam evidence.</p>{% endfor %}
         </div>
     </article>
 
-    <article class="chart-panel lovable-panel panel-full">
-        <div class="lovable-panel-title">
-            <div>
-                <h2>Highest Churn-Risk Players</h2>
-                <p>Prioritize retention campaigns</p>
-            </div>
+</section>
+
+<section class="admin-page-heading dashboard-section-heading" id="system-users">
+    <div><h2>System User Analysis</h2><p>Activity and reviews created through this system, shown separately from Steam-wide results.</p></div>
+    <span class="admin-update-chip">System users</span>
+</section>
+
+<section class="lovable-kpi-grid">
+    <article class="lovable-kpi-card"><div><span>System Users</span><strong>{{ system_players }}</strong><small>Accounts represented in this application</small></div></article>
+    <article class="lovable-kpi-card"><div><span>System Reviews</span><strong>{{ system_review_summary.total|default:0 }}</strong><small>{{ system_review_summary.recommended|default:0 }} recommended · {{ system_review_summary.not_recommended|default:0 }} not recommended</small></div></article>
+    <article class="lovable-kpi-card"><div><span>System Positive Share</span><strong>{{ system_review_summary.positive_rate }}%</strong><small>Based on decisive system-user reviews</small></div></article>
+    <article class="lovable-kpi-card"><div><span>System Events</span><strong>{{ system_event_count }}</strong><small>Recorded recommendation interactions</small></div></article>
+    <article class="lovable-kpi-card"><div><span>Generated Profiles</span><strong>{{ generated_players }}</strong><small>Available in demonstration mode</small></div></article>
+</section>
+
+<section class="lovable-dashboard-grid">
+    <article class="chart-panel lovable-panel">
+        <div class="lovable-panel-title"><div><h2>System User Event Mix</h2><p>How users interacted with recommendations</p></div></div>
+        <div class="horizontal-chart-list">
+            {% for row in local_event_rows %}<div class="horizontal-chart-row"><span>{{ row.event_type|title }}</span><div class="bar-track"><span style="width: {{ row.percent }}%"></span></div><strong>{{ row.total }}</strong></div>{% empty %}<p>No system-user events have been recorded.</p>{% endfor %}
         </div>
-        <div class="risk-table-cards">
-            <div class="risk-table-head">
-                <span>Player</span>
-                <span>Type</span>
-                <span>Last Signal</span>
-                <span>Risk Score</span>
-            </div>
-            {% for prediction in high_risk_preview %}
-                <a class="risk-table-row" href="{% url 'admin_player_detail' prediction.player.id %}">
-                    <span class="row-player"><b>{{ prediction.player.display_name|slice:":1" }}</b>{{ prediction.player.display_name }}</span>
-                    <span>{{ prediction.player.get_segment_display }}</span>
-                    <span>{{ prediction.generated_at|date:"Y-m-d" }}</span>
-                    <span class="risk-score-line"><i style="width: {{ prediction.risk_score }}%"></i>{{ prediction.risk_score|floatformat:0 }}</span>
-                </a>
-            {% empty %}
-                <p>No high-risk players in this import.</p>
-            {% endfor %}
-        </div>
+    </article>
+
+    <article class="chart-panel lovable-panel panel-wide">
+        <div class="lovable-panel-title"><div><h2>System Users vs Steam Aggregate</h2><p>The two sources are displayed side by side without combining their denominators</p></div></div>
+        <div class="comparison-table-wrap"><table class="comparison-table"><thead><tr><th>Game</th><th>System positive</th><th>System reviews</th><th>Steam positive</th><th>Steam reviews</th></tr></thead><tbody>
+            {% for row in local_comparison_rows %}<tr><td>{{ row.game__title }}</td><td>{{ row.local_positive_rate }}%</td><td>{{ row.total }}</td><td>{% if row.steam and row.steam.positive_percentage is not None %}{{ row.steam.positive_percentage }}%{% else %}N/A{% endif %}</td><td>{% if row.steam %}{{ row.steam.total_reviews }}{% else %}N/A{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No system-user reviews are available for comparison.</td></tr>{% endfor %}
+        </tbody></table></div>
     </article>
 </section>
-{% endblock %}
 
+{% endblock %}

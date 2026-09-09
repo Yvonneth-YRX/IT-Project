@@ -1,64 +1,89 @@
 ﻿{% extends "base.html" %}
 
-{% block title %}Players{% endblock %}
+{% block title %}Player Research{% endblock %}
 {% block body_class %}admin-players-page{% endblock %}
 
 {% block content %}
 <section class="admin-page-heading players-heading">
     <div>
-        <h1>Players</h1>
-        <p>{{ total_players }} profiles &middot; click to view full analytics</p>
+        <span class="section-kicker">Audience intelligence</span>
+        <h1>Player audience explorer</h1>
+        <p>Compare behavioural profiles without scanning a wall of player names.</p>
     </div>
-    <form class="admin-search" method="get">
-        <label for="player-search">Search players</label>
-        <input id="player-search" name="q" type="search" value="{{ query }}" placeholder="Search players...">
-    </form>
+    <span class="admin-update-chip">{{ total_players }} of {{ source_player_count }} profiles shown</span>
 </section>
 
-<section class="lovable-player-grid">
-    {% for player in players %}
-        <a class="lovable-player-card" href="{% url 'admin_player_detail' player.id %}">
-            <div class="player-card-top">
-                <span class="player-initials">{{ player.initials }}</span>
-                <div>
-                    <h2>{{ player.display_name }}</h2>
-                    <p>{{ player.get_segment_display }} &middot; L{{ player.genre_diversity }}</p>
-                </div>
-            </div>
-            <div class="player-stat-pair">
-                <span>Playtime<strong>{{ player.playtime_hours }}h</strong></span>
-                <span>Last Active<strong>{{ player.last_active_label }}</strong></span>
-            </div>
-            <div class="player-risk-block">
-                <span>Churn Risk</span>
-                {% if player.latest_churn %}
-                    <strong class="risk-badge risk-{{ player.risk_level }}">{{ player.latest_churn.get_risk_level_display }} &middot; {{ player.latest_churn.risk_score|floatformat:0 }}</strong>
-                {% else %}
-                    <strong class="risk-badge risk-low">Pending &middot; 0</strong>
-                {% endif %}
-            </div>
-        </a>
-    {% empty %}
-        <article class="empty-state"><h2>No players found</h2><p>Try another search or import the Steam 2025 data first.</p></article>
-    {% endfor %}
+<section class="player-research-kpis" aria-label="Profile summary">
+    <article><span>Profiles in view</span><strong>{{ total_players }}</strong><small>{{ recent_player_count }} active within 90 days of the data reference date</small></article>
+    <article><span>Reviews represented</span><strong>{{ reviews_represented }}</strong><small>Review records contributing to the selected profiles</small></article>
+    <article><span>Average playtime</span><strong>{{ average_playtime_hours }}h</strong><small>Mean accumulated playtime per selected profile</small></article>
+    <article><span>Average positive share</span><strong>{{ average_positive_rate }}%</strong><small>Mean player-level recommendation rate</small></article>
 </section>
 
-<section class="chart-panel lovable-panel player-segment-panel compact-segment-panel">
-    <div class="lovable-panel-title">
-        <div>
-            <h2>Player Segmentation</h2>
-            <p>Cohort-level distribution from imported behaviour features</p>
+<section class="player-research-overview">
+    <article class="chart-panel lovable-panel player-segment-panel">
+        <div class="lovable-panel-title">
+            <div>
+                <h2>Rule-based Player Profile Segments</h2>
+                <p>Current result mix based on review count, positive share, playtime and genre diversity</p>
+            </div>
         </div>
+        <div class="horizontal-chart-list player-segment-bars">
+            {% for row in segment_distribution %}
+                <div class="horizontal-chart-row">
+                    <span>{{ row.label }}</span>
+                    <div class="bar-track"><span style="width: {{ row.percent }}%"></span></div>
+                    <strong>{{ row.total }}</strong>
+                </div>
+            {% empty %}<p>No segment data matches the current filters.</p>{% endfor %}
+        </div>
+    </article>
+
+</section>
+
+<section class="player-directory-panel">
+    <div class="player-directory-heading">
+        <div><span class="section-kicker">Profile directory</span><h2>Find a player profile</h2></div>
+        <span>25 profiles per page</span>
     </div>
-    <div class="horizontal-chart-list compact-bars">
-        {% for row in segment_distribution %}
-            <div class="horizontal-chart-row">
-                <span>{{ row.segment|title }}</span>
-                <div class="bar-track"><span style="width: {{ row.percent }}%"></span></div>
-                <strong>{{ row.total }}</strong>
-            </div>
-        {% endfor %}
+    <form class="player-filter-bar" method="get">
+        <label class="player-search-field"><span>Search</span><input id="player-search" name="q" type="search" value="{{ query }}" placeholder="Name or Steam ID"></label>
+        <label><span>Segment</span><select name="segment"><option value="">All segments</option>{% for value, label in segment_choices %}<option value="{{ value }}" {% if segment == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <label><span>Positive share</span><select name="sentiment"><option value="">Any level</option><option value="positive" {% if sentiment == 'positive' %}selected{% endif %}>70% and above</option><option value="mixed" {% if sentiment == 'mixed' %}selected{% endif %}>40% to 69%</option><option value="critical" {% if sentiment == 'critical' %}selected{% endif %}>Below 40%</option></select></label>
+        <label><span>Sort by</span><select name="sort"><option value="reviews" {% if sort == 'reviews' %}selected{% endif %}>Most reviews</option><option value="playtime" {% if sort == 'playtime' %}selected{% endif %}>Most playtime</option><option value="positive" {% if sort == 'positive' %}selected{% endif %}>Highest positive share</option><option value="recent" {% if sort == 'recent' %}selected{% endif %}>Most recently active</option><option value="name" {% if sort == 'name' %}selected{% endif %}>Name</option></select></label>
+        <button type="submit">Apply filters</button>
+        {% if query or segment or sentiment or sort != 'reviews' %}<a class="player-filter-reset" href="{% url 'admin_players' %}">Reset</a>{% endif %}
+    </form>
+
+    <div class="player-table-wrap">
+        <table class="player-directory-table">
+            <thead><tr><th>Player</th><th>Segment</th><th>Evidence</th><th>Playtime</th><th>Positive share</th><th>Last active</th><th>Inactivity</th></tr></thead>
+            <tbody>
+            {% for player in players %}
+                <tr>
+                    <td><a class="player-identity" href="{% url 'admin_player_detail' player.id %}"><span class="player-initials compact-initials">{{ player.initials }}</span><span><strong>{{ player.display_name }}</strong><small>{% if player.steam_id %}Steam {{ player.steam_id }}{% else %}Profile {{ player.id }}{% endif %}</small></span></a></td>
+                    <td><span class="player-segment-chip segment-{{ player.segment }}">{{ player.get_segment_display }}</span></td>
+                    <td><strong>{{ player.review_count }} reviews</strong><small>{{ player.genre_diversity }} genres</small></td>
+                    <td><strong>{{ player.playtime_hours }}h</strong></td>
+                    <td><strong>{{ player.positive_rate|floatformat:1 }}%</strong></td>
+                    <td>{{ player.last_active_label }}</td>
+                    <td>{% if player.latest_churn %}<span class="risk-badge risk-{{ player.risk_level }}">{{ player.latest_churn.get_risk_level_display }}</span>{% else %}<span class="risk-badge risk-low">Pending</span>{% endif %}</td>
+                </tr>
+            {% empty %}<tr><td colspan="7"><div class="empty-state"><h2>No profiles match</h2><p>Clear one or more filters and try again.</p></div></td></tr>{% endfor %}
+            </tbody>
+        </table>
     </div>
+
+    {% if player_page.paginator.num_pages > 1 %}
+    <nav class="player-directory-pagination" aria-label="Player profile pages">
+        <span>Page {{ player_page.number }} of {{ player_page.paginator.num_pages }}</span>
+        <div>
+            {% if player_page.has_previous %}<a href="?page={{ player_page.previous_page_number }}&q={{ query|urlencode }}&segment={{ segment|urlencode }}&sentiment={{ sentiment|urlencode }}&sort={{ sort|urlencode }}">Previous</a>{% endif %}
+            {% for page_number in player_page.paginator.page_range %}{% if page_number == player_page.number %}<span class="current" aria-current="page">{{ page_number }}</span>{% elif page_number >= player_page.number|add:'-2' and page_number <= player_page.number|add:'2' %}<a href="?page={{ page_number }}&q={{ query|urlencode }}&segment={{ segment|urlencode }}&sentiment={{ sentiment|urlencode }}&sort={{ sort|urlencode }}">{{ page_number }}</a>{% endif %}{% endfor %}
+            {% if player_page.has_next %}<a href="?page={{ player_page.next_page_number }}&q={{ query|urlencode }}&segment={{ segment|urlencode }}&sentiment={{ sentiment|urlencode }}&sort={{ sort|urlencode }}">Next</a>{% endif %}
+        </div>
+    </nav>
+    {% endif %}
 </section>
 {% endblock %}
 

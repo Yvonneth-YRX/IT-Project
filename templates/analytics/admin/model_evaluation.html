@@ -1,115 +1,134 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
-{% block title %}Analyst Dashboard{% endblock %}
-{% block body_class %}admin-model-page{% endblock %}
+{% block title %}Recommendation Insights{% endblock %}
+{% block body_class %}admin-model-page commercial-insights-page{% endblock %}
 
 {% block content %}
-<section class="admin-page-heading">
+<section class="admin-page-heading commercial-page-heading">
     <div>
-        <h1>Analyst Dashboard</h1>
-        <p>Cohort-level view: segmentation, churn distribution, genre preference and model evaluation.</p>
+        <span class="commercial-eyebrow">AUDIENCE &amp; RECOMMENDATION INTELLIGENCE</span>
+        <h1>Turn discovery signals into action</h1>
+        <p>Market positioning, recommendation reach and audience response in one decision view.</p>
     </div>
-    <span class="admin-update-chip">Latest training run</span>
+    <span class="admin-update-chip">Updated {{ model_freshness.analysis_created_at|date:"j M Y"|default:"when analysis runs" }}</span>
 </section>
 
-<section class="lovable-analyst-grid">
-    <article class="chart-panel lovable-panel">
-        <div class="lovable-panel-title">
-            <div>
-                <h2>Player Segmentation</h2>
-                <p>K-means style grouping on behaviour features</p>
-            </div>
-        </div>
-        <div class="vertical-bar-chart">
-            {% for row in segment_distribution %}
-                <div class="vertical-bar-item">
-                    <span style="height: {{ row.percent }}%"></span>
-                    <strong>{{ row.segment|title }}</strong>
-                </div>
-            {% empty %}
-                <p>No segment data.</p>
+<section class="commercial-decision-hero">
+    <div>
+        <span class="commercial-eyebrow">CURRENT RECOMMENDATION MIX</span>
+        <h2>{{ commercial_summary.operating_model }}</h2>
+        <p>{{ commercial_summary.operating_message }}</p>
+    </div>
+    <aside class="commercial-serving-status">
+        <span>Visible serving policy</span>
+        <strong>{{ serving_status.serving_label }}</strong>
+        <small>{{ serving_status.status_label }} · {{ serving_status.passed_count }}/{{ serving_status.gate_count }} checks passed</small>
+    </aside>
+</section>
+
+<section class="commercial-kpi-grid" aria-label="Commercial recommendation indicators">
+    <article><span>Discovery reach</span><strong>{{ commercial_summary.discovery_reach|floatformat:1 }}%</strong><p>Share of the current recommendation catalogue surfaced through content matching.</p></article>
+    <article><span>Detail-view rate</span><strong>{{ commercial_summary.detail_view_rate|floatformat:1 }}%</strong><p>Detail views divided by recorded recommendation impressions.</p></article>
+    <article><span>Favourite after detail</span><strong>{{ commercial_summary.favourite_after_detail_rate|floatformat:1 }}%</strong><p>Favourites divided by detail views; a product-interest signal, not a sale.</p></article>
+    <article><span>Observed clusters</span><strong>{{ commercial_summary.cluster_count }}</strong><p>Data-driven groups found across the complete activity profile.</p></article>
+</section>
+
+<details class="commercial-validation-details">
+    <summary><span>Model release checks</span><small>Why the candidate is or is not serving</small></summary>
+    <div class="commercial-validation-body">
+        <section class="commercial-technical-section">
+            {% for gate in serving_status.gates %}
+            <div class="commercial-scale-row"><span>{{ gate.name }}</span><strong>{% if gate.passed %}Passed{% else %}Not passed{% endif %}{% if gate.value %} · {{ gate.value }}{% endif %}</strong></div>
             {% endfor %}
+        </section>
+    </div>
+</details>
+
+<section class="chart-panel lovable-panel commercial-channel-panel">
+    <div class="lovable-panel-title"><div><h2>Recommendation channel comparison</h2><p>Earlier positive choices recovered and catalogue reach across the available channels</p></div></div>
+    <div class="commercial-channel-legend"><span><i></i> Past choice recovered</span><span><i></i> Catalogue reach</span></div>
+    <div class="commercial-channel-chart">
+        {% for method in recommendation_comparison %}
+        <article>
+            <div class="commercial-channel-name">
+                <strong>{% if method.method_name == "global_popularity" %}Popular games{% elif method.method_name == "genre_overlap" %}Genre match{% else %}Content match{% endif %}</strong>
+                <span>{% if method.is_best %}Highest relevance{% endif %}{% if method.is_best and method.is_diversity_best %} · {% endif %}{% if method.is_diversity_best %}Widest reach{% endif %}</span>
+            </div>
+            <div class="commercial-channel-measure"><span>Past choice recovered</span><div class="bar-track"><i style="width:{{ method.hit_bar_width }}%"></i></div><strong>{{ method.hit_rate|floatformat:2 }}%</strong></div>
+            <div class="commercial-channel-measure is-reach"><span>Catalogue reach</span><div class="bar-track"><i style="width:{{ method.coverage_bar_width }}%"></i></div><strong>{{ method.coverage|floatformat:2 }}%</strong></div>
+        </article>
+        {% empty %}<p>No recommendation comparison is available.</p>{% endfor %}
+    </div>
+</section>
+
+<section class="chart-panel lovable-panel panel-full commercial-matrix-panel">
+    <div class="lovable-panel-title">
+        <div>
+            <h2>Engagement and satisfaction matrix</h2>
+            <p>{{ engagement_satisfaction.player_count }} system users positioned by playtime and positive-review rate</p>
+        </div>
+        <div class="commercial-matrix-thresholds">
+            <span>Playtime split {{ engagement_satisfaction.playtime_threshold|floatformat:1 }}h</span>
+            <span>Positive-rate split {{ engagement_satisfaction.satisfaction_threshold|floatformat:1 }}%</span>
+        </div>
+    </div>
+    <div class="commercial-matrix-shell">
+        <span class="commercial-matrix-y">Higher satisfaction ↑</span>
+        <div class="commercial-quadrant-grid">
+            {% for quadrant in engagement_satisfaction.quadrants %}
+            <article class="is-{{ quadrant.key }}">
+                <div><span>{{ quadrant.engagement }}</span><span>{{ quadrant.satisfaction }}</span></div>
+                <h3>{{ quadrant.label }}</h3>
+                <strong>{{ quadrant.size }} players <small>{{ quadrant.share|floatformat:1 }}%</small></strong>
+                <p>{{ quadrant.description }}</p>
+                <footer><span>{{ quadrant.average_hours|floatformat:1 }}h average</span><span>{{ quadrant.average_positive_rate|floatformat:1 }}% positive</span></footer>
+            </article>
+            {% endfor %}
+        </div>
+        <span class="commercial-matrix-x">Lower playtime ← Engagement → Higher playtime</span>
+    </div>
+</section>
+
+<section class="lovable-analyst-grid commercial-analysis-grid">
+    <article class="chart-panel lovable-panel panel-full commercial-genre-panel">
+        <div class="lovable-panel-title"><div><h2>Genre demand and market position</h2><p>System-cohort interest shown beside Steam review evidence and catalogue supply</p></div></div>
+        <div class="commercial-source-key"><span><i class="is-local"></i> System cohort</span><span><i class="is-steam"></i> Steam aggregate</span><span><i class="is-catalogue"></i> Catalogue supply</span></div>
+        <div class="commercial-genre-table">
+            <div class="commercial-genre-head"><span>Genre</span><span>Audience interest</span><span>Steam opinion</span><span>Supply</span><span>Position</span></div>
+            {% for row in genre_position_rows %}
+            <div class="commercial-genre-row">
+                <strong>{{ row.genre }}</strong>
+                <div><span>{{ row.audience_reach|floatformat:1 }}% · {{ row.audience_players }} players</span><div class="bar-track"><i style="width:{{ row.audience_bar }}%"></i></div></div>
+                <span>{% if row.steam_reviews %}{{ row.steam_positive_rate|floatformat:1 }}% positive · {{ row.steam_reviews }} reviews from {{ row.steam_reviewed_games }} games{% else %}No Steam review aggregate{% endif %}</span>
+                <span>{{ row.catalogue_games }} games</span><b>{{ row.position }}</b>
+            </div>
+            {% empty %}<p>No genre-level evidence is available yet.</p>{% endfor %}
         </div>
     </article>
 
-    <article class="chart-panel lovable-panel">
-        <div class="lovable-panel-title">
-            <div>
-                <h2>Churn Risk Distribution</h2>
-                <p>Predicted across the active base</p>
-            </div>
-        </div>
-        <div class="risk-ring-layout">
-            <div class="risk-ring"></div>
-            <div class="risk-ring-legend">
-                {% for row in risk_distribution %}
-                    <span class="risk-legend-item risk-{{ row.risk_level }}">{{ row.risk_level|title }} <b>{{ row.percent }}%</b></span>
-                {% empty %}
-                    <span>No churn data</span>
-                {% endfor %}
-            </div>
+    <article class="chart-panel lovable-panel commercial-funnel-panel">
+        <div class="lovable-panel-title"><div><h2>Recommendation response</h2><p>Recorded movement from exposure to stronger intent</p></div></div>
+        <div class="commercial-funnel">
+            <div><span>Impressions</span><strong>{{ feedback_counts.impression|default:0 }}</strong><i style="width:100%"></i></div>
+            <div><span>Detail views</span><strong>{{ feedback_counts.detail_view|default:0 }}</strong><i style="width:{{ commercial_summary.detail_view_rate }}%"></i></div>
+            <div><span>Favourites · {{ commercial_summary.favourite_after_detail_rate|floatformat:1 }}% of detail views</span><strong>{{ feedback_counts.favourite|default:0 }}</strong><i style="width:{{ commercial_summary.favourite_impression_rate }}%"></i></div>
+            <div><span>Dismissals</span><strong>{{ feedback_counts.dismiss|default:0 }}</strong><i class="is-negative" style="width:{{ commercial_summary.dismiss_rate }}%"></i></div>
         </div>
     </article>
 
-    <article class="chart-panel lovable-panel panel-wide">
-        <div class="lovable-panel-title">
-            <div>
-                <h2>Genre Preference Distribution</h2>
-                <p>Player counts per genre signal</p>
-            </div>
-        </div>
-        <div class="horizontal-chart-list">
-            {% for row in genre_chart %}
-                <div class="horizontal-chart-row">
-                    <span>{{ row.genre }}</span>
-                    <div class="bar-track"><span style="width: {{ row.bar_width }}%"></span></div>
-                    <strong>{{ row.popularity|floatformat:0 }}</strong>
-                </div>
-            {% empty %}
-                <p>No genre trend data.</p>
-            {% endfor %}
+    <article class="chart-panel lovable-panel commercial-audience-panel">
+        <div class="lovable-panel-title"><div><h2>Observed behaviour clusters</h2><p>Additional patterns detected across the complete activity profile</p></div></div>
+        <div class="commercial-audience-list">
+            {% for profile in clustering_summary.profiles %}<section><div><span>Group {{ profile.cluster_id|add:1 }}</span><strong>{{ profile.size }} players · {{ profile.share|floatformat:1 }}%</strong></div><h3>{{ profile.label }}</h3><p>{{ profile.meaning }}</p><small>{{ profile.total_hours|floatformat:1 }}h playtime · {{ profile.positive_rate|floatformat:1 }}% positive · {{ profile.genre_diversity|floatformat:1 }} genres</small></section>{% empty %}<p>No audience grouping is available.</p>{% endfor %}
         </div>
     </article>
 
-    <article class="chart-panel lovable-panel model-score-panel">
-        <div class="lovable-panel-title">
-            <div>
-                <h2>Model Evaluation</h2>
-                <p>Latest training and import quality metrics</p>
-            </div>
-        </div>
-        <div class="model-score-list">
-            {% for evaluation in evaluations|slice:":5" %}
-                <div class="model-score-row">
-                    <span>{{ evaluation.metric_name }}</span>
-                    <strong>{{ evaluation.metric_value }}</strong>
-                    <div class="bar-track"><span style="width: {{ evaluation.bar_width }}%"></span></div>
-                </div>
-            {% empty %}
-                <p>No evaluation results. Run the importer to populate model metrics.</p>
-            {% endfor %}
-        </div>
-    </article>
-
-    <article class="chart-panel lovable-panel panel-full">
-        <div class="lovable-panel-title">
-            <div>
-                <h2>Engagement Trend</h2>
-                <p>Sessions and active players over 30 days</p>
-            </div>
-            <div class="chart-legend"><span class="cyan-dot"></span> Sessions <span class="green-dot"></span> Players</div>
-        </div>
-        <div class="activity-chart short-chart">
-            {% for row in activity_chart %}
-                <div class="activity-day" title="{{ row.day }} &middot; {{ row.sessions }} sessions &middot; {{ row.players }} players">
-                    <span class="player-line" style="height: {{ row.player_height }}%"></span>
-                    <span class="session-line" style="height: {{ row.session_height }}%"></span>
-                </div>
-            {% empty %}
-                <p>No activity data available.</p>
-            {% endfor %}
+    <article class="chart-panel lovable-panel panel-full commercial-watchlist-panel">
+        <div class="lovable-panel-title"><div><h2>Games to watch</h2><p>Observed player preference alongside content-based discovery results</p></div></div>
+        <div class="ml-game-output-grid">
+            <section class="ml-output-section"><div class="ml-output-heading"><div><span>Cohort demand</span><h3>Games with the most positive system-cohort reviews</h3></div><small>{{ model_cohort_label }}</small></div><div class="ml-game-result-list">{% for game in cohort_popular_games %}<a href="{% url 'game_detail' game.id %}"><span>{{ forloop.counter }}. {{ game.title }}</span><strong>{{ game.imported_positive_reviews }} positive</strong></a>{% empty %}<p>No cohort ranking is available.</p>{% endfor %}</div></section>
+            <section class="ml-output-section"><div class="ml-output-heading"><div><span>Discovery opportunity</span><h3>Games most often surfaced by content matching</h3></div><small>{{ candidate_output_game_count }} distinct games across {{ candidate_output_players }} players</small></div><div class="ml-game-result-list">{% for row in candidate_output_games %}<a href="{% url 'game_detail' row.game_id %}"><span>{{ forloop.counter }}. {{ row.game__title }}</span><strong>{{ row.recommended_to }} players · rank {{ row.average_rank|floatformat:1 }}</strong></a>{% empty %}<p>No recommendation output is available.</p>{% endfor %}</div></section>
         </div>
     </article>
 </section>
 {% endblock %}
-

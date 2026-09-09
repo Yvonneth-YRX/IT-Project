@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Steam Market Intelligence{% endblock %}
+{% block body_class %}public-landing-page{% endblock %}
+
+{% block content %}
+<section class="public-hero">
+    <div class="public-aurora" aria-hidden="true"></div>
+    <div class="public-hero-copy">
+        <p class="eyebrow">Steam game discovery &amp; market intelligence</p>
+        <h1>Find the signal behind every game.</h1>
+        <p class="public-lede">Move from live Steam reception to comparable games and personal discovery through one connected catalogue.</p>
+        <div class="hero-actions">
+            <a class="btn primary" href="{% url 'public_game_explorer' %}">Enter the game world</a>
+            <a class="btn ghost" href="{% url 'register' %}">Create player account</a>
+        </div>
+        <div class="public-live-strip" aria-label="Current catalogue summary">
+            <span><strong>{{ public_game_count }}</strong> catalogue games</span>
+            <span><strong>{{ public_synced_count }}</strong> Steam summaries</span>
+            <span><strong>{{ public_positive_rate }}%</strong> weighted positive</span>
+        </div>
+    </div>
+    <aside class="game-world-stage" aria-label="Interactive genre map">
+        <div class="game-radar" aria-hidden="true"><i></i><i></i><span></span></div>
+        <div class="portal-core"><span>Explore</span><strong>{{ public_game_count }}</strong><small>games</small></div>
+        {% for genre in genre_portals %}
+            <a class="genre-node node-{{ forloop.counter }}" href="{% url 'public_game_explorer' %}?genre={{ genre.name|urlencode }}"><strong>{{ genre.name }}</strong><small>{{ genre.games }} games</small></a>
+        {% endfor %}
+        {% for game in featured_games|slice:':4' %}
+            <a class="world-cover cover-{{ forloop.counter }}" href="{% url 'public_game_explorer' %}?q={{ game.title|urlencode }}" aria-label="Explore {{ game.title }}">
+                {% if game.cover_url %}<img src="{{ game.cover_url }}" alt="" loading="eager">{% endif %}
+            </a>
+        {% endfor %}
+    </aside>
+</section>
+
+<section class="public-game-reel" aria-label="Popular games in the current Steam snapshot">
+    <div><span class="eyebrow">Live catalogue</span><h2>Games moving through the portal</h2></div>
+    <div class="game-reel-track">
+        {% for game in featured_games %}
+            <a href="{% url 'public_game_explorer' %}?q={{ game.title|urlencode }}">
+                {% if game.cover_url %}<img src="{{ game.cover_url }}" alt="{{ game.title }} cover" loading="lazy">{% endif %}
+                <span><strong>{{ game.title }}</strong><small>{{ game.steam_review_summary.positive_percentage }}% positive &middot; {{ game.steam_review_summary.total_reviews }} reviews</small></span>
+            </a>
+        {% empty %}<p>Synchronise Steam review summaries to populate the live game reel.</p>{% endfor %}
+    </div>
+</section>
+
+<section class="public-feature-grid" aria-label="Platform capabilities">
+    <article><span>01</span><h2>Discover</h2><p>Enter through a genre portal and browse cover-led Steam catalogue results.</p><a href="{% url 'public_game_explorer' %}">Browse games &rarr;</a></article>
+    <article><span>02</span><h2>Understand</h2><p>Compare reception, review volume, price and catalogue position without mixing their denominators.</p><a href="{% url 'public_help' %}">See how it works &rarr;</a></article>
+    <article><span>03</span><h2>Personalise</h2><p>Create a player profile and turn game metadata into explainable discovery suggestions.</p><a href="{% url 'register' %}">Create a profile &rarr;</a></article>
+</section>
+{% endblock %}
