@@ -5,7 +5,12 @@
 
 {% block content %}
 <nav class="detail-breadcrumb" aria-label="Breadcrumb">
-    <a href="{% url 'player_games' %}">Games</a><span aria-hidden="true">/</span><span>{{ game.title }}</span>
+    {% if user.is_authenticated %}
+        <a href="{% url 'player_games' %}">Games</a>
+    {% else %}
+        <a href="{% url 'public_game_explorer' %}">Explore games</a>
+    {% endif %}
+    <span aria-hidden="true">/</span><span>{{ game.title }}</span>
 </nav>
 
 <section class="game-detail-hero">
@@ -66,8 +71,13 @@
     </article>
     <article>
         <span>Local rating</span>
-        <strong>{% if review_summary.average is not None %}{{ review_summary.average }} / 5{% else %}N/A{% endif %}</strong>
-        <small>{{ review_summary.total }} local review{{ review_summary.total|pluralize }}</small>
+        {% if can_view_local_community %}
+            <strong>{% if review_summary.average is not None %}{{ review_summary.average }} / 5{% else %}N/A{% endif %}</strong>
+            <small>{{ review_summary.total }} local review{{ review_summary.total|pluralize }}</small>
+        {% else %}
+            <strong>Sign in</strong>
+            <small>Local community evidence is available to account holders</small>
+        {% endif %}
     </article>
 </section>
 
@@ -118,13 +128,15 @@
         </div>
     </section>
 
-    <aside class="detail-panel community-score-panel">
-        <p class="eyebrow">Local community</p>
-        {% if review_summary.decisive %}<h2>{{ review_summary.recommended_percent }}% recommend</h2>{% else %}<h2>No recommendation result yet</h2>{% endif %}
-        <p>{{ review_summary.recommended }} recommended &middot; {{ review_summary.not_recommended }} not recommended &middot; {{ review_summary.neutral }} neutral.</p>
-        <div class="community-score-bar"><span style="width: {{ review_summary.recommended_percent }}%"></span></div>
-        {% if not can_review %}<p>Administrator access is read-only on reviews.</p>{% endif %}
-    </aside>
+    {% if can_view_local_community %}
+        <aside class="detail-panel community-score-panel">
+            <p class="eyebrow">Local community</p>
+            {% if review_summary.decisive %}<h2>{{ review_summary.recommended_percent }}% recommend</h2>{% else %}<h2>No recommendation result yet</h2>{% endif %}
+            <p>{{ review_summary.recommended }} recommended &middot; {{ review_summary.not_recommended }} not recommended &middot; {{ review_summary.neutral }} neutral.</p>
+            <div class="community-score-bar"><span style="width: {{ review_summary.recommended_percent }}%"></span></div>
+            {% if not can_review %}<p>Administrator access is read-only on reviews.</p>{% endif %}
+        </aside>
+    {% endif %}
 </div>
 
 {% if can_review %}
@@ -140,19 +152,28 @@
 </section>
 {% endif %}
 
-<section class="review-list-section" id="player-reviews">
-    <div class="section-heading"><div><p class="eyebrow">Player reviews</p><h2>What players say</h2></div><span>{{ review_summary.total }} total</span></div>
-    <div class="review-list">
-        {% for review in reviews %}
-            <article class="player-review-card {% if review.user_id == user.id %}is-own{% endif %}">
-                <div class="review-card-heading"><div class="review-author">{% if review.user.player_profile.avatar %}<img src="{{ review.user.player_profile.avatar.url }}" alt="">{% else %}<span>{{ review.user.player_profile.display_name|default:review.user.username|slice:':1'|upper }}</span>{% endif %}<div><strong>{{ review.user.player_profile.display_name|default:review.user.username }}</strong><small>{{ review.updated_at|date:"j M Y" }}{% if review.user_id == user.id %} &middot; Your review{% endif %}</small></div></div><span class="review-verdict {{ review.recommendation_tone }}">{{ review.recommendation_label }}</span></div>
-                <div class="review-stars" aria-label="{{ review.rating }} out of 5">{{ review.rating }} / 5</div>
-                <p>{{ review.comment|linebreaksbr }}</p>
-            </article>
-        {% empty %}
-            <article class="empty-state"><h3>No player reviews yet</h3><p>{% if can_review %}Be the first player to share a considered review.{% else %}No ordinary user has reviewed this game yet.{% endif %}</p></article>
-        {% endfor %}
-    </div>
-    {% include "analytics/_review_pagination.html" %}
-</section>
+{% if can_view_local_community %}
+    <section class="review-list-section" id="player-reviews">
+        <div class="section-heading"><div><p class="eyebrow">Player reviews</p><h2>What players say</h2></div><span>{{ review_summary.total }} total</span></div>
+        <div class="review-list">
+            {% for review in reviews %}
+                <article class="player-review-card {% if review.user_id == user.id %}is-own{% endif %}">
+                    <div class="review-card-heading"><div class="review-author">{% if review.user.player_profile.avatar %}<img src="{{ review.user.player_profile.avatar.url }}" alt="">{% else %}<span>{{ review.user.player_profile.display_name|default:review.user.username|slice:':1'|upper }}</span>{% endif %}<div><strong>{{ review.user.player_profile.display_name|default:review.user.username }}</strong><small>{{ review.updated_at|date:"j M Y" }}{% if review.user_id == user.id %} &middot; Your review{% endif %}</small></div></div><span class="review-verdict {{ review.recommendation_tone }}">{{ review.recommendation_label }}</span></div>
+                    <div class="review-stars" aria-label="{{ review.rating }} out of 5">{{ review.rating }} / 5</div>
+                    <p>{{ review.comment|linebreaksbr }}</p>
+                </article>
+            {% empty %}
+                <article class="empty-state"><h3>No player reviews yet</h3><p>{% if can_review %}Be the first player to share a considered review.{% else %}No ordinary user has reviewed this game yet.{% endif %}</p></article>
+            {% endfor %}
+        </div>
+        {% include "analytics/_review_pagination.html" %}
+    </section>
+{% else %}
+    <section class="detail-panel review-access-note">
+        <p class="eyebrow">Player community</p>
+        <h2>Sign in to view local reviews</h2>
+        <p>Public catalogue information and Steam review evidence are available above. Sign in to access the local player community area.</p>
+        <a class="btn primary" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Sign in</a>
+    </section>
+{% endif %}
 {% endblock %}

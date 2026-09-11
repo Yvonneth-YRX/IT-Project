@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.views import redirect_to_login
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
@@ -1213,9 +1214,8 @@ def player_library(request):
     )
 
 
-@login_required
 def game_detail(request, game_id):
-    """Show catalogue evidence and allow non-staff users to maintain one review."""
+    """Show public catalogue evidence; restrict personal actions to authenticated players."""
     game = get_object_or_404(
         Game.objects.select_related("steam_review_summary"),
         id=game_id,
@@ -1223,7 +1223,8 @@ def game_detail(request, game_id):
     own_review = None
     player = None
     preference_delivery = None
-    if not request.user.is_staff:
+    is_player = request.user.is_authenticated and not request.user.is_staff
+    if is_player:
         player = get_current_player(request)
         own_review = GameReview.objects.filter(user=request.user, game=game).first()
 
@@ -1245,6 +1246,10 @@ def game_detail(request, game_id):
             ).first()
 
     if request.method == "POST":
+        # Anonymous visitors may inspect public evidence, but every state-changing
+        # action requires an authenticated player account.
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
         if request.user.is_staff:
             raise PermissionDenied("Staff accounts cannot submit game reviews.")
         if request.POST.get("action") == "preference":
@@ -1278,7 +1283,7 @@ def game_detail(request, game_id):
             messages.success(request, "Your review has been saved.")
             return redirect("game_detail", game_id=game.id)
     else:
-        review_form = GameReviewForm(instance=own_review) if not request.user.is_staff else None
+        review_form = GameReviewForm(instance=own_review) if is_player else None
 
     if request.method == "GET" and preference_delivery:
         record_recommendation_feedback(
@@ -1380,7 +1385,8 @@ def game_detail(request, game_id):
             "review_summary": review_summary,
             "review_form": review_form,
             "own_review": own_review,
-            "can_review": not request.user.is_staff,
+            "can_review": is_player,
+            "can_view_local_community": request.user.is_authenticated,
             "current_preference": current_preference,
             "preference_delivery": preference_delivery,
             "steam_reviews": steam_reviews,

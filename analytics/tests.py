@@ -1125,6 +1125,35 @@ class AccessControlTests(TestCase):
                 self.assertNotContains(response, self.player.steam_id or "never-present")
                 self.assertNotContains(response, "Matches your RPG preference.")
 
+    def test_anonymous_visitor_can_open_public_game_details_without_personal_controls(self):
+        """Public catalogue cards should lead to read-only game evidence for visitors."""
+        detail_url = reverse("game_detail", args=[self.game.id])
+        GameReview.objects.create(
+            user=self.player_user,
+            game=self.game,
+            rating=4,
+            comment="This local review must remain behind the sign-in boundary.",
+        )
+
+        explorer_response = self.client.get(reverse("public_game_explorer"))
+        detail_response = self.client.get(detail_url)
+
+        self.assertEqual(detail_response.status_code, 200)
+        self.assertContains(explorer_response, detail_url)
+        self.assertContains(detail_response, "Explore games")
+        self.assertContains(detail_response, self.game.title)
+        self.assertContains(detail_response, "Sign in to view local reviews")
+        self.assertNotContains(detail_response, "Player One")
+        self.assertNotContains(detail_response, "This local review must remain behind the sign-in boundary.")
+        self.assertNotContains(detail_response, "Publish review")
+        self.assertNotContains(detail_response, "Your library")
+
+        post_response = self.client.post(
+            detail_url,
+            {"action": "preference", "event_type": "favourite"},
+        )
+        self.assertRedirects(post_response, f"{reverse('login')}?next={detail_url}")
+
     def test_public_landing_uses_catalogue_aggregates_and_game_navigation(self):
         """Build the animated landing experience from public game evidence only."""
         SteamReviewSummary.objects.create(
